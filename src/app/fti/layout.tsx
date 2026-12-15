@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { PortalAccessGate } from "@/components/PortalAccessGate";
 import { setActivePortal } from "@/lib/portal-session";
 
 export default function FtiLayout({ children }: { children: React.ReactNode }) {
@@ -8,5 +9,5 @@ export default function FtiLayout({ children }: { children: React.ReactNode }) {
     setActivePortal("fti");
   }, []);
 
-  return children;
+  return <PortalAccessGate access="fti">{children}</PortalAccessGate>;
 }

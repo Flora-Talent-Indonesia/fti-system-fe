@@ -3,6 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Briefcase, LogOut, Settings } from "lucide-react";
+import { useInAccessShell } from "@/components/AccessShell";
+import { LogoutLink } from "@/components/LogoutLink";
 import PortalPageShell from "@/components/PortalPageShell";
 import YsHubCard from "@/components/ys/YsHubCard";
 import { useLiveClock } from "@/hooks/use-live-clock";
@@ -13,6 +15,7 @@ const YS_DISPLAY_NAME_EN = "YS Partner";
 
 export default function YsHubPage() {
   const now = useLiveClock();
+  const inShell = useInAccessShell();
 
   return (
     <PortalPageShell>
@@ -21,6 +24,7 @@ export default function YsHubPage() {
           <header className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between sm:gap-4 pb-8 border-b border-gray-200/80">
             <div className="min-w-0 flex-1">
               <div className="flex items-start gap-3">
+                {inShell ? null : (
                 <Link
                   href="/"
                   className="shrink-0 rounded-md border border-gray-200 bg-white p-2 text-gray-700 hover:bg-primary-pink-light hover:border-primary-pink/40 transition-colors mt-1"
@@ -29,6 +33,7 @@ export default function YsHubPage() {
                 >
                   <Settings size={20} strokeWidth={1.5} />
                 </Link>
+                )}
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-3 mb-2">
                     <Image
@@ -69,14 +74,14 @@ export default function YsHubPage() {
               </div>
             </div>
 
-            <Link
+            <LogoutLink
               href="/"
               className="shrink-0 inline-flex items-center gap-2 self-start rounded-md border border-gray-200 bg-white px-4 py-2.5 text-xs font-medium uppercase tracking-wide text-gray-600 hover:bg-red-800 hover:border-red-800 hover:text-white transition-colors"
             >
               <LogOut size={16} />
               ログアウト
               <span className="normal-case font-normal text-[10px] opacity-70 hidden sm:inline">/ Logout</span>
-            </Link>
+            </LogoutLink>
           </header>
 
           <div className="mt-12 grid md:grid-cols-2 lg:grid-cols-3 gap-8 lg:gap-12">

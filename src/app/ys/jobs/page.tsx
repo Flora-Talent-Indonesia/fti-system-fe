@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import YsPortalShell from "@/components/ys/YsPortalShell";
 import type { Job } from "@/types";
+import { isApiMode } from "@/lib/api/config";
 import { loadJobs, seedJobsIfEmpty } from "@/lib/job-storage";
 import {
   calculateJobStatus,
@@ -23,6 +24,7 @@ import {
   type JobSortDir,
   type JobSortField,
 } from "@/lib/job-utils";
+import { omitInactiveAccounts } from "@/lib/fti-student-account-storage";
 import { loadLpkStudents, seedLpkStudentsIfEmpty } from "@/lib/lpk-student-storage";
 import type { LpkStudentRecord } from "@/types/lpk-student";
 import YsViewAssignedModal from "./components/YsViewAssignedModal";
@@ -68,7 +70,7 @@ function refreshJobData() {
   seedLpkStudentsIfEmpty();
   return {
     jobs: loadJobs(),
-    students: loadLpkStudents(),
+    students: omitInactiveAccounts(loadLpkStudents()),
   };
 }
 
@@ -264,7 +266,7 @@ export default function YsJobsPage() {
                 </thead>
                 <tbody className="divide-y divide-gray-100">
                   {displayedJobs.map((job, index) => {
-                    const assigned = job.assignedStudentIds.length;
+                    const assigned = job.assignedStudentIds.filter((id) => students.some((student) => student.id === id)).length;
                     const full = job.kuota != null && assigned >= job.kuota;
                     const status = calculateJobStatus(job.deadlineDokumen, job.tanggalMansetsu);
                     const inactiveTab = activeTab === "nonaktif";
@@ -342,7 +344,7 @@ export default function YsJobsPage() {
         </div>
 
         <p className="mt-4 text-xs text-gray-500 text-center">
-          FTI Job Assignmentと同期 · データはlocalStorage · 日付ヘッダーで並び替え
+          FTI Job Assignmentと同期 · {isApiMode() ? "データはサーバー" : "データはlocalStorage"} · 日付ヘッダーで並び替え
         </p>
       </main>
 
