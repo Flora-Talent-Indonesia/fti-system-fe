@@ -10,8 +10,8 @@ import SearchField from "@/components/SearchField";
 import DataSiswaExportModal from "@/components/fti/DataSiswaExportModal";
 import StudentCvBatch from "@/components/fti/StudentCvBatch";
 import FtiProfilSiswaTable from "@/components/fti/FtiProfilSiswaTable";
-import { LPK_PARTNERS } from "@/data/mock";
-import { FTI_KELAS_OPTIONS } from "@/data/dummy-fti-students";
+import { isApiMode } from "@/lib/api/config";
+import { kelasFilterOptions, lpkFilterOptions } from "@/lib/catalog-options";
 import {
   loadFtiDataSiswaStudents,
   upsertFtiDataSiswaFromLpkStudent,
@@ -23,7 +23,6 @@ import { isAlumniByEntry } from "@/lib/placement";
 import type { LpkStudentRecord } from "@/types/lpk-student";
 import type { StudentAccount } from "@/types/student-account";
 
-const PARTNER_NAMES = LPK_PARTNERS.map((partner) => partner.name);
 const ICON_BTN =
   "relative flex h-11 w-11 shrink-0 items-center justify-center border border-gray-300 bg-white text-gray-700 transition-colors hover:border-gray-400 hover:bg-gray-50 hover:text-gray-900";
 
@@ -54,9 +53,12 @@ export default function DataSiswaFtiPage() {
     setStudents(omitInactiveAccounts(ftiStudents.filter((student) => !isAlumniByEntry(student))));
     setMitraStudents(
       omitInactiveAccounts(
-        seedLpkStudentsIfEmpty().filter(
-          (student) => PARTNER_NAMES.includes(student.asal_lpk) && !isAlumniByEntry(student),
-        ),
+        seedLpkStudentsIfEmpty().filter((student) => {
+          const known = isApiMode()
+            ? Boolean(student.asal_lpk.trim()) && !/flora talent indonesia/i.test(student.asal_lpk)
+            : lpkFilterOptions().some((partner) => partner.name === student.asal_lpk);
+          return known && !isAlumniByEntry(student);
+        }),
       ),
     );
   };
@@ -159,7 +161,9 @@ export default function DataSiswaFtiPage() {
                 </span>
               </h1>
               <p className="text-xs font-medium text-gray-500 tracking-widest uppercase">
-                30 siswa FTI — Bogor dan Jakarta, masing-masing Magang, TG, dan Driver
+                {isApiMode()
+                  ? `${students.length} siswa FTI`
+                  : "30 siswa FTI — Bogor dan Jakarta, masing-masing Magang, TG, dan Driver"}
               </p>
             </div>
           </div>
@@ -177,7 +181,7 @@ export default function DataSiswaFtiPage() {
                 className="px-4 py-2.5 bg-transparent border border-gray-300 text-xs tracking-widest uppercase text-gray-600 focus:outline-none focus:border-primary-pink"
               >
                 <option value="Semua">Semua Kelas</option>
-                {FTI_KELAS_OPTIONS.map((kelas) => (
+                {kelasFilterOptions().map((kelas) => (
                   <option key={kelas} value={kelas}>
                     {kelas}
                   </option>
@@ -194,7 +198,7 @@ export default function DataSiswaFtiPage() {
             >
               <option value="fti">Siswa FTI</option>
               <option value="all-mitra">Semua LPK Mitra</option>
-              {LPK_PARTNERS.map((partner) => (
+              {lpkFilterOptions().map((partner) => (
                 <option key={partner.id} value={partner.name}>
                   {partner.name}
                 </option>

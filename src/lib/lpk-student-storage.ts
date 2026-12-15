@@ -1,3 +1,6 @@
+import { api } from "@/lib/api/client";
+import { isApiMode } from "@/lib/api/config";
+import { cacheGet, cacheSave } from "@/lib/api/remote-cache";
 import type { LpkStudentRecord } from "@/types/lpk-student";
 import { getDummyLpkStudents } from "@/data/dummy-lpk-students";
 import { nextFtiStudentId } from "@/lib/participant-id";
@@ -7,6 +10,7 @@ const SEED_FLAG_KEY = "flora_lpk_mitra_seeded_v5";
 const SEED_VERSION = "17";
 
 export function loadLpkStudents(): LpkStudentRecord[] {
+  if (isApiMode()) return cacheGet<LpkStudentRecord[]>("lpkStudents") ?? [];
   if (typeof window === "undefined") return [];
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -28,6 +32,10 @@ export function loadLpkStudents(): LpkStudentRecord[] {
 }
 
 export function saveLpkStudents(students: LpkStudentRecord[]) {
+  if (isApiMode()) {
+    cacheSave("lpkStudents", students, (value) => api.post("siswa/save-lpk", { students: value }));
+    return;
+  }
   if (typeof window === "undefined") return;
   localStorage.setItem(STORAGE_KEY, JSON.stringify(students));
 }
@@ -82,6 +90,7 @@ function withAlumniExamples(list: LpkStudentRecord[]): LpkStudentRecord[] {
 
 /** Isi / perbarui localStorage dengan data dummy (FE demo). */
 export function seedLpkStudentsIfEmpty(): LpkStudentRecord[] {
+  if (isApiMode()) return loadLpkStudents();
   if (typeof window === "undefined") return [];
   const version = localStorage.getItem(SEED_FLAG_KEY);
   if (version === SEED_VERSION) {
@@ -96,6 +105,18 @@ export function seedLpkStudentsIfEmpty(): LpkStudentRecord[] {
 
 function existingParticipantIds(): string[] {
   const ids = loadLpkStudents().map((student) => student.no_peserta);
+  if (isApiMode()) {
+    const entries = cacheGet<Array<{ id?: string; cv?: { informasi_dasar?: { no_peserta?: string } } }>>("ftiEntries") ?? [];
+    for (const entry of entries) {
+      if (entry.id) ids.push(entry.id);
+      const no = entry.cv?.informasi_dasar?.no_peserta;
+      if (no) ids.push(no);
+    }
+    for (const row of cacheGet<Array<{ user_name?: string }>>("akun") ?? []) {
+      if (row.user_name) ids.push(row.user_name);
+    }
+    return ids;
+  }
   if (typeof window === "undefined") return ids;
   try {
     const registry = localStorage.getItem("flora_fti_data_siswa_registry_v1");

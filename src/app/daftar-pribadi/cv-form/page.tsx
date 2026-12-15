@@ -8,11 +8,11 @@ import {
   ChevronLeft,
   ChevronRight,
   FileDown,
-  Loader2,
   Pencil,
   Sparkles,
 } from "lucide-react";
 import { toast } from "react-hot-toast";
+import { PageLoading } from "@/components/PageLoading";
 import type { CVData } from "@/components/cv-form/types";
 import { defaultCVData } from "@/components/cv-form/defaults";
 import StepMetaInfoLpk from "@/components/cv-form/components/StepMetaInfoLpk";
@@ -193,14 +193,7 @@ export default function DaftarPribadiCvFormPage() {
 
   const errorCount = Object.keys(errors).length;
 
-  if (loading) {
-    return (
-      <main className="min-h-screen bg-[#fdf8fa] flex items-center justify-center text-text-gray text-sm gap-2">
-        <Loader2 size={16} className="animate-spin text-primary-pink" />
-        Memuat data CV…
-      </main>
-    );
-  }
+  if (loading) return <PageLoading label="Membuka data CV" />;
 
   if (submitted) {
     return (

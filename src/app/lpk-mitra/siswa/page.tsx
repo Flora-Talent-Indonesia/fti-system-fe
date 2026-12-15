@@ -9,6 +9,8 @@ import SearchField from "@/components/SearchField";
 import DataSiswaExportModal from "@/components/fti/DataSiswaExportModal";
 import StudentCvBatch from "@/components/fti/StudentCvBatch";
 import LpkSiswaTable, { LpkSiswaEmptyAction } from "../components/LpkSiswaTable";
+import { isApiMode } from "@/lib/api/config";
+import { currentLpkPortal } from "@/lib/lpk-account-storage";
 import { upsertLpkStudent, seedLpkStudentsIfEmpty } from "@/lib/lpk-student-storage";
 import { filterStudentsByLpkName } from "@/lib/fti-lpk-students";
 import { omitInactiveAccounts } from "@/lib/fti-student-account-storage";
@@ -16,9 +18,9 @@ import { isAlumniByEntry } from "@/lib/placement";
 import type { LpkStudentRecord } from "@/types/lpk-student";
 
 function activePortalStudents(all: LpkStudentRecord[]) {
-  return omitInactiveAccounts(
-    filterStudentsByLpkName(all, LPK_PORTAL_NAME).filter((student) => !isAlumniByEntry(student)),
-  );
+  const active = all.filter((student) => !isAlumniByEntry(student));
+  if (isApiMode()) return omitInactiveAccounts(active);
+  return omitInactiveAccounts(filterStudentsByLpkName(active, LPK_PORTAL_NAME));
 }
 
 const LPK_PORTAL_NAME = "LPK Mitra Sukabumi";

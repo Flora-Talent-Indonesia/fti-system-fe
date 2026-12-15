@@ -12,8 +12,11 @@ import type { KelasJalur, KelasRecord } from '@/types/student-account';
 import ProgressEditModal from './components/ProgressEditModal';
 import PrintTableModal from './components/PrintTableModal';
 import { aspectsConfig, AspectKey, ASPECTS_BY_JALUR, examStatus, gradeBand, GuruJalurMode, NilaiSaveScope, numericProgress, ProgressRow, ScoreValue, sikapProgress, SikapPeriod, SIKAP_PERIODS } from './data';
-import { assignedLpkGuruSiswa } from '../lpk-members';
-import { GURU_PUSAT_OPTIONS, GURU_SISWA } from '../siswa';
+import { api } from '@/lib/api/client';
+import { isApiMode } from '@/lib/api/config';
+import { cacheGet, cacheSave } from '@/lib/api/remote-cache';
+import { assignedLpkGuruSiswa, guruFtiRoster } from '../lpk-members';
+import { GURU_PUSAT_OPTIONS } from '../siswa';
 import { toast } from 'react-hot-toast';
 import { omitInactiveByNumber } from '@/lib/fti-student-account-storage';
 
@@ -128,6 +131,7 @@ export default function ProgressBelajarPage() {
   };
 
   useEffect(() => {
+    const blank = isApiMode();
     const ratings = ['Sangat Baik', 'Baik', 'Cukup', 'Kurang', 'Sangat Kurang'];
     const rnd = (min: number, max: number) => Math.floor(Math.random() * (max - min + 1)) + min;
     const rndScore = () => {
@@ -145,6 +149,10 @@ export default function ProgressBelajarPage() {
     const fillColumns = (aspect: AspectKey) => {
       const scores: Record<string, ScoreValue> = {};
       aspectsConfig[aspect].columns.forEach((col) => {
+        if (blank) {
+          scores[col.key] = '-';
+          return;
+        }
         if (aspect === 'sikap') {
           scores[col.key] = rndRating() ?? '-';
           return;
@@ -155,7 +163,7 @@ export default function ProgressBelajarPage() {
       return scores;
     };
 
-    const toRow = (siswa: (typeof GURU_SISWA)[number], id: number): ProgressRow => {
+    const toRow = (siswa: ReturnType<typeof guruFtiRoster>[number], id: number): ProgressRow => {
       const kotoba = fillColumns('kotoba');
       const bunpou = fillColumns('bunpou');
       const choukai = fillColumns('choukai');
@@ -211,9 +219,24 @@ export default function ProgressBelajarPage() {
       };
     };
 
-    const ftiRows = omitInactiveByNumber(GURU_SISWA, (siswa) => siswa.noPeserta).map((siswa, idx) => toRow(siswa, idx + 1));
+    const ftiRows = omitInactiveByNumber(guruFtiRoster(), (siswa) => siswa.noPeserta).map((siswa, idx) => toRow(siswa, idx + 1));
     const lpkRows = omitInactiveByNumber(assignedLpkGuruSiswa(), (siswa) => siswa.noPeserta).map((siswa, idx) => toRow(siswa, 100000 + idx));
-    setProgressRows([...ftiRows, ...lpkRows]);
+    let rows = [...ftiRows, ...lpkRows];
+    if (blank) {
+      const saved = cacheGet<ProgressRow[]>("progress");
+      if (Array.isArray(saved) && saved.length > 0) {
+        const byNumber = new Map(saved.map((row) => [row.no_peserta.trim().toUpperCase(), row]));
+        const merged = rows.map((row) => byNumber.get(row.no_peserta.trim().toUpperCase()) ?? row);
+        const same =
+          merged.length === saved.length &&
+          merged.every((row, index) => row.no_peserta === saved[index]?.no_peserta);
+        if (!same) cacheSave("progress", merged, (value) => api.put("doc/progress", { body: value }));
+        rows = merged;
+      } else if (rows.length > 0) {
+        cacheSave("progress", rows, (value) => api.put("doc/progress", { body: value }));
+      }
+    }
+    setProgressRows(rows);
     setIsLoading(false);
   }, []);
 
@@ -261,7 +284,11 @@ export default function ProgressBelajarPage() {
     if (!draftRow || editingRowId === null || dirtyScopes.length === 0) return;
 
     try {
-      setProgressRows((prev) => prev.map((r) => (r.id === editingRowId ? { ...draftRow } : r)));
+      setProgressRows((prev) => {
+        const next = prev.map((r) => (r.id === editingRowId ? { ...draftRow } : r));
+        if (isApiMode()) cacheSave("progress", next, (value) => api.put("doc/progress", { body: value }));
+        return next;
+      });
       closeEdit();
       toast.success('Penilaian siswa berhasil diperbarui');
     } catch (e) {

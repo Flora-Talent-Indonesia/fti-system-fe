@@ -5,16 +5,24 @@ import Link from "next/link";
 import { Building2, ChevronRight } from "lucide-react";
 import { toast } from "react-hot-toast";
 import { FtiPageShell } from "@/components/fti/FtiPageShell";
+import { errorMessage } from "@/lib/api/client";
 import {
-  isMouExpired,
-  loadLpkAccounts,
-  mouDaysLeft,
-  seedLpkAccountsIfEmpty,
-  updateLpkAccount,
-} from "@/lib/lpk-account-storage";
+  canOpenLpkMou,
+  listLpkAccounts,
+  openLpkMouFile,
+  updateLpkMou,
+  type LpkMouInput,
+  type LpkSaveResult,
+} from "@/lib/api/lpk-api";
+import { isMouExpired, mouDaysLeft } from "@/lib/lpk-account-storage";
 import { seedJobsIfEmpty } from "@/lib/job-storage";
 import type { LpkMitraAccount } from "@/types/lpk-account";
 import type { Job } from "@/types";
+
+async function viewMou(account: LpkMitraAccount) {
+  const result = await openLpkMouFile(account);
+  if (!result.ok) toast.error(result.message);
+}
 
 export default function FtiLpkListPage() {
   const [accounts, setAccounts] = useState<LpkMitraAccount[]>([]);
@@ -22,11 +30,25 @@ export default function FtiLpkListPage() {
   const [showInactive, setShowInactive] = useState(false);
   const [sort, setSort] = useState<"shortest" | "longest">("shortest");
   const [editing, setEditing] = useState<LpkMitraAccount | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
-  const reload = () => setAccounts(seedLpkAccountsIfEmpty());
+  const reload = () => setReloadKey((value) => value + 1);
 
   useEffect(() => {
-    reload();
+    let cancelled = false;
+    listLpkAccounts()
+      .then((list) => {
+        if (!cancelled) setAccounts(list);
+      })
+      .catch((error) => {
+        if (!cancelled) toast.error(errorMessage(error));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [reloadKey]);
+
+  useEffect(() => {
     setJobs(seedJobsIfEmpty());
   }, []);
 
@@ -90,7 +112,17 @@ export default function FtiLpkListPage() {
                 <p className="text-sm mt-3">MOU berakhir: {account.mouEnd || "belum diisi"}</p>
                 <p className="text-sm text-gray-600">Sisa: {days === null ? "—" : `${days} hari`}</p>
                 <p className="text-sm text-gray-600">CP: {account.contactName || "—"} {account.contactPhone || ""}</p>
-                <p className="text-xs text-gray-500 mt-1">{account.mouFileName || "File MOU belum ada"}</p>
+                {canOpenLpkMou(account) ? (
+                  <button
+                    type="button"
+                    className="mt-1 text-left text-xs text-primary-pink underline underline-offset-2"
+                    onClick={() => viewMou(account)}
+                  >
+                    {account.mouFileName || "Lihat file MOU"}
+                  </button>
+                ) : (
+                  <p className="text-xs text-gray-500 mt-1">{account.mouFileName || "File MOU belum ada"}</p>
+                )}
                 <div className="mt-4 flex items-center justify-between">
                   <button type="button" className="text-xs uppercase tracking-wider text-primary-pink" onClick={() => setEditing(account)}>
                     Update MOU
@@ -109,11 +141,17 @@ export default function FtiLpkListPage() {
         <MouDialog
           account={editing}
           onClose={() => setEditing(null)}
-          onSave={(patch) => {
-            updateLpkAccount(editing.id, patch);
+          onSave={async (input, file) => {
+            const result = await updateLpkMou(editing, input, file);
+            if (!result.ok) {
+              toast.error(result.message);
+              return result;
+            }
             toast.success("MOU diperbarui.");
+            if (result.warning) toast.error(result.warning);
             setEditing(null);
             reload();
+            return result;
           }}
         />
       )}
@@ -128,21 +166,25 @@ function MouDialog({
 }: {
   account: LpkMitraAccount;
   onClose: () => void;
-  onSave: (patch: Partial<LpkMitraAccount>) => void;
+  onSave: (input: LpkMouInput, file: File | null) => Promise<LpkSaveResult>;
 }) {
   const [contactName, setContactName] = useState(account.contactName ?? "");
   const [contactPhone, setContactPhone] = useState(account.contactPhone ?? "");
   const [mouStart, setMouStart] = useState(account.mouStart ?? "");
   const [mouEnd, setMouEnd] = useState(account.mouEnd ?? "");
-  const [mouFileName, setMouFileName] = useState(account.mouFileName ?? "");
+  const [file, setFile] = useState<File | null>(null);
+  const [saving, setSaving] = useState(false);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40">
       <form
         className="bg-white w-full max-w-md p-6 space-y-3"
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
-          onSave({ contactName, contactPhone, mouStart, mouEnd, mouFileName });
+          if (saving) return;
+          setSaving(true);
+          const result = await onSave({ contactName, contactPhone, mouStart, mouEnd }, file);
+          if (!result.ok) setSaving(false);
         }}
       >
         <h2 className="font-serif text-xl">Update MOU</h2>
@@ -150,11 +192,25 @@ function MouDialog({
         <input className="input-field" placeholder="Telepon CP" value={contactPhone} onChange={(e) => setContactPhone(e.target.value)} />
         <label className="text-xs text-gray-500">Mulai<input type="date" className="input-field" value={mouStart} onChange={(e) => setMouStart(e.target.value)} /></label>
         <label className="text-xs text-gray-500">Berakhir<input type="date" className="input-field" value={mouEnd} onChange={(e) => setMouEnd(e.target.value)} /></label>
-        <input className="input-field" placeholder="Nama file PDF MOU" value={mouFileName} onChange={(e) => setMouFileName(e.target.value)} />
-        <input type="file" accept=".pdf" onChange={(e) => setMouFileName(e.target.files?.[0]?.name ?? mouFileName)} />
+        <div className="space-y-1">
+          <p className="text-xs text-gray-500">
+            PDF MOU saat ini:{" "}
+            {canOpenLpkMou(account) ? (
+              <button type="button" className="text-primary-pink underline underline-offset-2" onClick={() => viewMou(account)}>
+                {account.mouFileName || "Lihat file"}
+              </button>
+            ) : (
+              account.mouFileName || "belum ada"
+            )}
+          </p>
+          <input type="file" accept="application/pdf,.pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+          {file && <p className="text-xs text-gray-500">Akan diganti dengan: {file.name}</p>}
+        </div>
         <div className="flex justify-end gap-2">
-          <button type="button" className="px-3 py-2 border" onClick={onClose}>Batal</button>
-          <button type="submit" className="btn-primary">Simpan</button>
+          <button type="button" className="px-3 py-2 border" onClick={onClose} disabled={saving}>Batal</button>
+          <button type="submit" className="btn-primary disabled:opacity-50" disabled={saving}>
+            {saving ? "Menyimpan…" : "Simpan"}
+          </button>
         </div>
       </form>
     </div>

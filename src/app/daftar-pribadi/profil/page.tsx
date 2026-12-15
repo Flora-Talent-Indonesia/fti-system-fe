@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, Loader2, Pencil, UserRound } from "lucide-react";
+import { ArrowLeft, Pencil, UserRound } from "lucide-react";
+import { PageLoading } from "@/components/PageLoading";
 import { useEffect, useState } from "react";
 import { toast } from "react-hot-toast";
 import type { CVData, DokumenPendukung } from "@/components/cv-form/types";
@@ -47,14 +48,7 @@ export default function DaftarPribadiProfilPage() {
     setCv(next);
   };
 
-  if (!mounted || loading) {
-    return (
-      <main className="min-h-screen bg-[#fdf8fa] flex items-center justify-center text-text-gray text-sm gap-2">
-        <Loader2 size={16} className="animate-spin text-primary-pink" />
-        Memuat profil…
-      </main>
-    );
-  }
+  if (!mounted || loading) return <PageLoading label="Membuka profil" />;
 
   return (
     <main className="min-h-screen bg-[#fdf8fa] font-sans text-matte-black p-6 md:p-12 relative overflow-hidden">

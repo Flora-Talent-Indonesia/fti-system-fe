@@ -1,3 +1,5 @@
+import { cacheGet } from "@/lib/api/remote-cache";
+import { isApiMode } from "@/lib/api/config";
 import type { KelasCabang, KelasJalur, KelasRecord } from "@/types/student-account";
 
 export const KELAS_CABANG: KelasCabang[] = ["Bogor", "Jakarta"];
@@ -281,6 +283,7 @@ function withDummyKelas(list: KelasRecord[]): KelasRecord[] {
 }
 
 export function loadKelasList(): KelasRecord[] {
+  if (isApiMode()) return cacheGet<KelasRecord[]>("kelas") ?? [];
   if (typeof window === "undefined") return [];
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -304,6 +307,7 @@ function saveKelasList(list: KelasRecord[]) {
 }
 
 export function seedKelasIfEmpty(): KelasRecord[] {
+  if (isApiMode()) return loadKelasList();
   if (typeof window === "undefined") return [];
   if (localStorage.getItem(SEED_FLAG) === "1") {
     const existing = loadKelasList();

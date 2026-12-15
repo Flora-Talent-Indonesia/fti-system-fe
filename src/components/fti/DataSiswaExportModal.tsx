@@ -4,8 +4,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { Download, FileText, X } from "lucide-react";
 import { toast } from "react-hot-toast";
-import { LPK_PARTNERS } from "@/data/mock";
-import { FTI_KELAS_OPTIONS } from "@/data/dummy-fti-students";
+import { kelasFilterOptions, lpkFilterOptions } from "@/lib/catalog-options";
 import { downloadStudentExcel } from "@/lib/export-siswa-excel";
 import type { LpkStudentRecord } from "@/types/lpk-student";
 
@@ -191,7 +190,7 @@ export default function DataSiswaExportModal({
                 <option value="semua">Semua data</option>
                 <option value="fti">Siswa FTI</option>
                 <option value="all-mitra">Semua LPK Mitra</option>
-                {LPK_PARTNERS.map((partner) => (
+                {lpkFilterOptions().map((partner) => (
                   <option key={partner.id} value={partner.name}>
                     {partner.name}
                   </option>
@@ -204,7 +203,7 @@ export default function DataSiswaExportModal({
               <span className="text-xs font-semibold uppercase tracking-widest text-gray-500">Kelas</span>
               <select value={kelas} onChange={(event) => setKelas(event.target.value)} className={FIELD}>
                 <option value="Semua">Semua Kelas</option>
-                {FTI_KELAS_OPTIONS.map((item) => (
+                {kelasFilterOptions().map((item) => (
                   <option key={item} value={item}>
                     {item}
                   </option>

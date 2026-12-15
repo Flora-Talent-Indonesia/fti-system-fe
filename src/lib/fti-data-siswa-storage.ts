@@ -1,9 +1,12 @@
+import { api } from "@/lib/api/client";
+import { isApiMode } from "@/lib/api/config";
+import { cacheGet, cacheSave } from "@/lib/api/remote-cache";
 import type { CVData } from "@/components/cv-form/types";
 import type { LpkStudentRecord } from "@/types/lpk-student";
 import { createDummyCvDraft } from "@/data/dummy-cv-draft";
 import { buildFtiDummyProfiles } from "@/data/dummy-fti-students";
 import { cvDataToLpkStudent, lpkStudentToCvData } from "@/lib/cv-to-lpk-student";
-import { mergeCvData } from "@/lib/daftar-pribadi-storage";
+import { loadDaftarPribadiCv, mergeCvData } from "@/lib/daftar-pribadi-storage";
 import { emojiAvatarDataUrl } from "@/lib/emoji-avatar";
 import { toKatakana } from "@/lib/katakana-master";
 
@@ -77,6 +80,7 @@ function defaultAdmin(partial?: Partial<FtiDataSiswaAdmin>): FtiDataSiswaAdmin {
 }
 
 function loadRegistry(): FtiDataSiswaEntry[] {
+  if (isApiMode()) return cacheGet<FtiDataSiswaEntry[]>("ftiEntries") ?? [];
   if (typeof window === "undefined") return [];
   try {
     const raw = localStorage.getItem(REGISTRY_KEY);
@@ -98,6 +102,10 @@ function loadRegistry(): FtiDataSiswaEntry[] {
 }
 
 function saveRegistry(entries: FtiDataSiswaEntry[]) {
+  if (isApiMode()) {
+    cacheSave("ftiEntries", entries, (value) => api.post("siswa/save-fti", { entries: value }));
+    return;
+  }
   if (typeof window === "undefined") return;
   localStorage.setItem(REGISTRY_KEY, JSON.stringify(entries));
 }
@@ -201,6 +209,7 @@ export function upsertFtiDataSiswaFromLpkStudent(student: LpkStudentRecord) {
 }
 
 function loadPersonalCv(): CVData | null {
+  if (isApiMode()) return loadDaftarPribadiCv();
   if (typeof window === "undefined") return null;
   try {
     const raw = localStorage.getItem(DAFTAR_PRIBADI_CV_KEY);
@@ -249,6 +258,7 @@ function patchDummyPlacement(entries: FtiDataSiswaEntry[]): FtiDataSiswaEntry[] 
 }
 
 function seedRegistryIfEmpty(): FtiDataSiswaEntry[] {
+  if (isApiMode()) return loadRegistry();
   if (typeof window === "undefined") return [];
   const seeded = localStorage.getItem(SEED_FLAG);
   if (seeded === SEED_VERSION || seeded === "2") {

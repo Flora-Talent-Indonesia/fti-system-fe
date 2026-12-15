@@ -1,3 +1,6 @@
+import { api } from "@/lib/api/client";
+import { isApiMode } from "@/lib/api/config";
+import { cacheGet, cacheSave } from "@/lib/api/remote-cache";
 import type { Job } from "@/types";
 
 const STORAGE_KEY = "flora_fti_jobs_v1";
@@ -167,6 +170,7 @@ export function jobVisibleToLpk(job: Job, lpkId: string): boolean {
 }
 
 export function loadJobs(): Job[] {
+  if (isApiMode()) return cacheGet<Job[]>("jobs") ?? [];
   if (typeof window === "undefined") return getInitialJobs();
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -179,11 +183,16 @@ export function loadJobs(): Job[] {
 }
 
 export function saveJobs(jobs: Job[]) {
+  if (isApiMode()) {
+    cacheSave("jobs", jobs, (value) => api.post("job/save", { jobs: value }));
+    return;
+  }
   if (typeof window === "undefined") return;
   localStorage.setItem(STORAGE_KEY, JSON.stringify(jobs));
 }
 
 export function seedJobsIfEmpty(): Job[] {
+  if (isApiMode()) return loadJobs();
   if (typeof window === "undefined") return getInitialJobs();
   const version = localStorage.getItem(SEED_FLAG);
   if (version === SEED_VERSION) {

@@ -6,6 +6,7 @@ import { Download } from "lucide-react";
 import { toast } from "react-hot-toast";
 import CvPreviewPanel from "@/components/cv-form/components/CvPreviewPanel";
 import DownloadFileButton from "@/components/lpk/DownloadFileButton";
+import { PageLoading } from "@/components/PageLoading";
 import PortalPageShell from "@/components/PortalPageShell";
 import { lpkStudentToCvData } from "@/lib/cv-to-lpk-student";
 import { exportCVToPDF } from "@/lib/export-cv-pdf";
@@ -38,9 +39,7 @@ export default function FtiStudentProfilePage() {
   if (!ready) {
     return (
       <PortalPageShell>
-        <div className="min-h-screen flex items-center justify-center text-sm text-gray-500">
-          Memuat data siswa…
-        </div>
+        <PageLoading label="Membuka data siswa" variant="panel" />
       </PortalPageShell>
     );
   }

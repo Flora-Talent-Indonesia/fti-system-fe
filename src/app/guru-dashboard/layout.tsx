@@ -1,3 +1,5 @@
+import { PortalAccessGate } from "@/components/PortalAccessGate";
+
 export default function GuruDashboardLayout({ children }: { children: React.ReactNode }) {
-  return children;
+  return <PortalAccessGate access="guru">{children}</PortalAccessGate>;
 }

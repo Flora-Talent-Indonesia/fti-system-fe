@@ -5,6 +5,8 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { ArrowLeft, FileText, X } from "lucide-react";
 import LpkMitraShell from "@/components/lpk/LpkMitraShell";
+import { isApiMode } from "@/lib/api/config";
+import { currentLpkPortal } from "@/lib/lpk-account-storage";
 import { jobVisibleToLpk, seedJobsIfEmpty } from "@/lib/job-storage";
 import type { Job } from "@/types";
 
@@ -79,7 +81,8 @@ export default function LpkKyujinPage() {
   const [openJob, setOpenJob] = useState<Job | null>(null);
 
   useEffect(() => {
-    setJobs(seedJobsIfEmpty().filter((job) => jobVisibleToLpk(job, DEMO_LPK_ID)));
+    const portalId = isApiMode() ? currentLpkPortal()?.id || "" : DEMO_LPK_ID;
+    setJobs(seedJobsIfEmpty().filter((job) => portalId && jobVisibleToLpk(job, portalId)));
   }, []);
 
   return (

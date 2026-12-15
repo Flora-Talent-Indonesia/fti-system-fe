@@ -1,3 +1,6 @@
+import { api } from "@/lib/api/client";
+import { isApiMode } from "@/lib/api/config";
+import { cacheGet, cacheSave } from "@/lib/api/remote-cache";
 import { EMPTY_COE, type CoeBatch, type CoeBatchMember, type CoeShared, emptyShared } from "@/lib/coe-batch";
 
 const STORAGE_KEY = "flora_coe_batches_v1";
@@ -53,6 +56,11 @@ function asBatch(value: unknown): CoeBatch | null {
 }
 
 function readAll(): CoeBatch[] {
+  if (isApiMode()) {
+    const cached = cacheGet<unknown[]>("coe");
+    if (!Array.isArray(cached)) return [];
+    return cached.map(asBatch).filter((item) => item !== null);
+  }
   if (typeof window === "undefined") return [];
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -66,6 +74,10 @@ function readAll(): CoeBatch[] {
 }
 
 function writeAll(batches: CoeBatch[]) {
+  if (isApiMode()) {
+    cacheSave("coe", batches, (value) => api.put("doc/coe", { body: value }));
+    return;
+  }
   if (typeof window === "undefined") return;
   localStorage.setItem(STORAGE_KEY, JSON.stringify(batches));
 }

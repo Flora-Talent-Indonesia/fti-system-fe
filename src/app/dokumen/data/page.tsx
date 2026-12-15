@@ -7,6 +7,7 @@ import { Layers, Plus, Trash2 } from "lucide-react";
 import SearchField from "@/components/SearchField";
 import { toast } from "react-hot-toast";
 import { CenteredPortal } from "@/components/CenteredPortal";
+import { PageLoading } from "@/components/PageLoading";
 import { coeBatchProgress } from "@/lib/coe-batch";
 import { deleteCoeBatch, listCoeBatches } from "@/lib/coe-batch-storage";
 import type { CoeBatch } from "@/lib/coe-batch";
@@ -85,7 +86,7 @@ export default function LihatDataDokumenPage() {
         </div>
 
         {!ready ? (
-          <p className="px-5 py-10 text-sm text-gray-500">Memuat batch…</p>
+          <PageLoading label="Membuka batch" variant="panel" />
         ) : filtered.length === 0 ? (
           <div className="px-5 py-14 text-center">
             <span className="inline-flex h-12 w-12 items-center justify-center rounded-full border border-primary-pink/20 bg-primary-pink-light text-primary-pink">

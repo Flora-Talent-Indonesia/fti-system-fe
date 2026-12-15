@@ -1,3 +1,6 @@
+import { api } from "@/lib/api/client";
+import { isApiMode } from "@/lib/api/config";
+import { cacheGet, cacheSave } from "@/lib/api/remote-cache";
 import { firstBusinessDayOfMonth } from "@/lib/business-day";
 
 const PROGRAM_KEY = "flora_finance_programs_v2";
@@ -188,6 +191,27 @@ export function isLineOverdue(line: InvoiceLine, now = new Date()): boolean {
 }
 
 export function loadPrograms(): FinanceProgram[] {
+  if (isApiMode()) {
+    const cached = cacheGet<FinanceProgram[]>("programs");
+    if (cached === undefined) return OFFICIAL_PROGRAMS.map((item) => ({ ...item }));
+    if (cached.length === 0) {
+      const seed = OFFICIAL_PROGRAMS.map((item) => ({ ...item }));
+      savePrograms(seed);
+      return seed;
+    }
+    return OFFICIAL_PROGRAMS.map((official) => {
+      const stored = cached.find((item) => item.id === official.id);
+      if (!stored) return { ...official };
+      return {
+        ...official,
+        dp: Number(stored.dp) || 0,
+        cicilan: Number(stored.cicilan) || 0,
+        cicilanCount: Number(stored.cicilanCount) || 0,
+        coe: Number(stored.coe) || 0,
+        visa: Number(stored.visa) || 0,
+      };
+    });
+  }
   if (typeof window === "undefined") return OFFICIAL_PROGRAMS.map((item) => ({ ...item }));
   try {
     const raw = localStorage.getItem(PROGRAM_KEY);
@@ -215,6 +239,10 @@ export function loadPrograms(): FinanceProgram[] {
 }
 
 export function savePrograms(programs: FinanceProgram[]) {
+  if (isApiMode()) {
+    cacheSave("programs", programs, (value) => api.post("finance/save-programs", { programs: value }));
+    return;
+  }
   localStorage.setItem(PROGRAM_KEY, JSON.stringify(programs));
 }
 
@@ -254,6 +282,10 @@ function asInvoice(raw: Partial<FinanceInvoice> & { scheme?: string }): FinanceI
 }
 
 export function loadInvoices(): FinanceInvoice[] {
+  if (isApiMode()) {
+    const cached = cacheGet<FinanceInvoice[]>("invoices");
+    return Array.isArray(cached) ? cached.map((item) => asInvoice(item)).filter((item): item is FinanceInvoice => item !== null) : [];
+  }
   if (typeof window === "undefined") return [];
   try {
     const raw = localStorage.getItem(INVOICE_KEY);
@@ -266,6 +298,10 @@ export function loadInvoices(): FinanceInvoice[] {
 }
 
 function saveInvoices(list: FinanceInvoice[]) {
+  if (isApiMode()) {
+    cacheSave("invoices", list, (value) => api.post("finance/save-invoices", { invoices: value }));
+    return;
+  }
   localStorage.setItem(INVOICE_KEY, JSON.stringify(list));
 }
 

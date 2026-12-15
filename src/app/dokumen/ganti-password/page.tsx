@@ -6,6 +6,14 @@ import { toast } from "react-hot-toast";
 import { CenteredPortal } from "@/components/CenteredPortal";
 import { FTI_ADMIN_DEFAULT_PASSWORD, type FtiAdminAccount } from "@/lib/fti-admin-account";
 import { activeSessionAccount, seedPortalAccounts, updateLoggedInPassword } from "@/lib/portal-accounts";
+import { isApiMode } from "@/lib/api/config";
+import { API_PASSWORD_HINT, changeOwnPassword, passwordFormAccount } from "@/lib/api/own-password";
+
+function loadDemoAccount(): FtiAdminAccount | null {
+  seedPortalAccounts();
+  const current = activeSessionAccount();
+  return current ? { userName: current.userName, displayName: current.displayName, password: current.password } : null;
+}
 
 export default function DokumenChangePasswordPage() {
   const [account, setAccount] = useState<FtiAdminAccount | null>(null);
@@ -18,19 +26,14 @@ export default function DokumenChangePasswordPage() {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    seedPortalAccounts();
-    const current = activeSessionAccount();
-    setAccount(
-      current
-        ? { userName: current.userName, displayName: current.displayName, password: current.password }
-        : null
-    );
+    setAccount(passwordFormAccount(loadDemoAccount));
   }, []);
 
   const mismatch = confirmPassword.length > 0 && nextPassword !== confirmPassword;
 
-  const handleSubmit = (event: React.FormEvent) => {
+  const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (saving) return;
     if (!currentPassword) {
       toast.error("Masukkan password saat ini.");
       return;
@@ -45,18 +48,13 @@ export default function DokumenChangePasswordPage() {
     }
 
     setSaving(true);
-    const result = updateLoggedInPassword(currentPassword, nextPassword);
+    const result = await changeOwnPassword(currentPassword, nextPassword, updateLoggedInPassword);
     setSaving(false);
     if (!result.ok) {
       toast.error(result.message);
       return;
     }
-    const current = activeSessionAccount();
-    setAccount(
-      current
-        ? { userName: current.userName, displayName: current.displayName, password: current.password }
-        : null
-    );
+    setAccount(passwordFormAccount(loadDemoAccount));
     setCurrentPassword("");
     setNextPassword("");
     setConfirmPassword("");
@@ -116,9 +114,11 @@ export default function DokumenChangePasswordPage() {
         </div>
 
         <p className="mt-4 text-xs leading-relaxed text-gray-500">
-          {account?.password === FTI_ADMIN_DEFAULT_PASSWORD
-            ? `Mode testing. Username ${account.userName}, password awal ${FTI_ADMIN_DEFAULT_PASSWORD}.`
-            : "Password tersimpan di browser ini dan dipakai saat login dengan username akun ini."}
+          {isApiMode()
+            ? API_PASSWORD_HINT
+            : account?.password === FTI_ADMIN_DEFAULT_PASSWORD
+              ? `Mode testing. Username ${account.userName}, password awal ${FTI_ADMIN_DEFAULT_PASSWORD}.`
+              : "Password tersimpan di browser ini dan dipakai saat login dengan username akun ini."}
         </p>
 
         <div className="mt-6 flex justify-end border-t border-gray-100 pt-4">

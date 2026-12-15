@@ -1,15 +1,10 @@
 import { Suspense } from "react";
+import { PageLoading } from "@/components/PageLoading";
 import { BuatDokumenEditor } from "./editor";
 
 export default function BuatDokumenPage() {
   return (
-    <Suspense
-      fallback={
-        <main className="flex min-h-screen items-center justify-center bg-[#fdf8fa] text-sm text-gray-500">
-          Membuka dokumen…
-        </main>
-      }
-    >
+    <Suspense fallback={<PageLoading label="Membuka dokumen" />}>
       <BuatDokumenEditor />
     </Suspense>
   );

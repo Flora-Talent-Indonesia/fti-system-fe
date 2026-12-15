@@ -1,3 +1,5 @@
+import { isApiMode } from "@/lib/api/config";
+import { cacheGet } from "@/lib/api/remote-cache";
 import type { KelasCabang, StudentAccount } from "@/types/student-account";
 import { LPK_PARTNERS } from "@/data/mock";
 import { getDummyFtiStudentAccounts } from "@/data/dummy-fti-student-accounts";
@@ -37,6 +39,7 @@ function migrateCollidingDemoAccounts(list: StudentAccount[]): StudentAccount[] 
 }
 
 function loadRaw(): StudentAccount[] {
+  if (isApiMode()) return cacheGet<StudentAccount[]>("akun") ?? [];
   if (typeof window === "undefined") return [];
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -122,6 +125,7 @@ function ensureLpkMitraAccounts(list: StudentAccount[]): StudentAccount[] {
 
 /** Isi akun siswa dummy jika belum ada minimal 5 siswa (demo FE). */
 export function seedStudentAccountsIfEmpty(): StudentAccount[] {
+  if (isApiMode()) return loadRaw().filter((account) => Number(account.is_admin) === 0);
   if (typeof window === "undefined") return [];
   seedKelasIfEmpty();
 
@@ -165,6 +169,11 @@ export function seedStudentAccountsIfEmpty(): StudentAccount[] {
 }
 
 export function loadAllStudents(): StudentAccount[] {
+  if (isApiMode()) {
+    return loadRaw()
+      .filter((account) => Number(account.is_admin) === 0)
+      .map(withKelasLabel);
+  }
   if (typeof window === "undefined") return [];
   seedKelasIfEmpty();
   seedStudentAccountsIfEmpty();

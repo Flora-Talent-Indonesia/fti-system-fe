@@ -1,40 +1,30 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Eye, EyeOff, Save, X } from "lucide-react";
 import { toast } from "react-hot-toast";
-import { updateLpkAccount } from "@/lib/lpk-account-storage";
+import { updateLpkPassword } from "@/lib/api/lpk-api";
+import type { LpkMitraAccount } from "@/types/lpk-account";
 
 type Props = {
-  accountId: string;
-  userName: string;
+  account: LpkMitraAccount;
   onClose: () => void;
   onSuccess: () => void;
 };
 
-export default function UpdateLpkPasswordModal({
-  accountId,
-  userName,
-  onClose,
-  onSuccess,
-}: Props) {
+export default function UpdateLpkPasswordModal({ account, onClose, onSuccess }: Props) {
+  const userName = account.userName;
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
-  useEffect(() => {
-    setPassword("");
-    setConfirmPassword("");
-    setShowPassword(false);
-    setShowConfirmPassword(false);
-  }, [accountId]);
-
   const mismatch = confirmPassword.length > 0 && password !== confirmPassword;
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSaving) return;
     if (!password.trim()) {
       toast.error("Password tidak boleh kosong.");
       return;
@@ -46,7 +36,11 @@ export default function UpdateLpkPasswordModal({
 
     setIsSaving(true);
     try {
-      updateLpkAccount(accountId, { password: password.trim() });
+      const result = await updateLpkPassword(account, password);
+      if (!result.ok) {
+        toast.error(result.message);
+        return;
+      }
       toast.success(`Password berhasil diperbarui untuk ${userName}.`);
       onSuccess();
       onClose();

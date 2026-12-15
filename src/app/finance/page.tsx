@@ -5,6 +5,7 @@ import Link from "next/link";
 import { createPortal } from "react-dom";
 import { AlertTriangle, ArrowLeft, Download, Eye, EyeOff, Settings, X } from "lucide-react";
 import { toast } from "react-hot-toast";
+import { SHELL_SETTING_EVENT, useInAccessShell } from "@/components/AccessShell";
 import PortalPageShell from "@/components/PortalPageShell";
 import SearchField from "@/components/SearchField";
 import { downloadExcel } from "@/lib/export-siswa-excel";
@@ -18,6 +19,8 @@ import {
   updateFtiAdminPassword,
   type FtiAdminAccount,
 } from "@/lib/fti-admin-account";
+import { isApiMode } from "@/lib/api/config";
+import { API_PASSWORD_HINT, changeOwnPassword, passwordFormAccount } from "@/lib/api/own-password";
 import { omitInactiveAccounts } from "@/lib/fti-student-account-storage";
 import { loadFtiDataSiswaStudents } from "@/lib/fti-data-siswa-storage";
 import { seedLpkStudentsIfEmpty } from "@/lib/lpk-student-storage";
@@ -255,15 +258,17 @@ function EditPasswordLayer({ onClose }: { onClose: () => void }) {
   const [showCurrent, setShowCurrent] = useState(false);
   const [showNext, setShowNext] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    setAccount(loadFtiAdminAccount());
+    setAccount(passwordFormAccount(loadFtiAdminAccount));
   }, []);
 
   const mismatch = confirmPassword.length > 0 && nextPassword !== confirmPassword;
 
-  const handleSubmit = (event: React.FormEvent) => {
+  const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (saving) return;
     if (!currentPassword) {
       toast.error("Masukkan password saat ini.");
       return;
@@ -277,12 +282,13 @@ function EditPasswordLayer({ onClose }: { onClose: () => void }) {
       return;
     }
 
-    const result = updateFtiAdminPassword(currentPassword, nextPassword);
+    setSaving(true);
+    const result = await changeOwnPassword(currentPassword, nextPassword, updateFtiAdminPassword);
+    setSaving(false);
     if (!result.ok) {
       toast.error(result.message);
       return;
     }
-    setAccount(loadFtiAdminAccount());
     toast.success("Password akun berhasil diperbarui.");
     onClose();
   };
@@ -290,7 +296,7 @@ function EditPasswordLayer({ onClose }: { onClose: () => void }) {
   return (
     <Layer
       title="Edit password"
-      subtitle="Password login akun admin"
+      subtitle={isApiMode() ? "Password login akun yang sedang masuk" : "Password login akun admin"}
       onClose={onClose}
       footer={
         <>
@@ -301,8 +307,8 @@ function EditPasswordLayer({ onClose }: { onClose: () => void }) {
           >
             Batal
           </button>
-          <button type="submit" form="finance-password-form" disabled={mismatch} className="btn-primary disabled:opacity-50">
-            Simpan password
+          <button type="submit" form="finance-password-form" disabled={saving || mismatch} className="btn-primary disabled:opacity-50">
+            {saving ? "Menyimpan…" : "Simpan password"}
           </button>
         </>
       }
@@ -343,9 +349,11 @@ function EditPasswordLayer({ onClose }: { onClose: () => void }) {
         />
         {mismatch ? <p className="text-[10px] font-medium text-red-500">Password tidak cocok.</p> : null}
         <p className="text-xs leading-relaxed text-gray-500">
-          {account?.password === FTI_ADMIN_DEFAULT_PASSWORD
-            ? `Mode testing. Username ${account.userName}, password awal ${FTI_ADMIN_DEFAULT_PASSWORD}.`
-            : "Password tersimpan di browser ini dan dipakai saat login dengan username admin."}
+          {isApiMode()
+            ? API_PASSWORD_HINT
+            : account?.password === FTI_ADMIN_DEFAULT_PASSWORD
+              ? `Mode testing. Username ${account.userName}, password awal ${FTI_ADMIN_DEFAULT_PASSWORD}.`
+              : "Password tersimpan di browser ini dan dipakai saat login dengan username admin."}
         </p>
       </form>
     </Layer>
@@ -353,9 +361,20 @@ function EditPasswordLayer({ onClose }: { onClose: () => void }) {
 }
 
 function FinanceSettings({ onSaved }: { onSaved: () => void }) {
+  const inShell = useInAccessShell();
   const [open, setOpen] = useState(false);
   const [layer, setLayer] = useState<SettingsLayer>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const onSetting = (event: Event) => {
+      const id = (event as CustomEvent<string>).detail;
+      if (id === "finance:prices") setLayer("prices");
+      if (id === "finance:password") setLayer("password");
+    };
+    window.addEventListener(SHELL_SETTING_EVENT, onSetting);
+    return () => window.removeEventListener(SHELL_SETTING_EVENT, onSetting);
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -380,6 +399,7 @@ function FinanceSettings({ onSaved }: { onSaved: () => void }) {
 
   return (
     <>
+      {inShell ? null : (
       <div className="relative shrink-0" ref={menuRef}>
         <button
           type="button"
@@ -413,6 +433,7 @@ function FinanceSettings({ onSaved }: { onSaved: () => void }) {
           </div>
         ) : null}
       </div>
+      )}
       {layer === "prices" ? <MasterHargaLayer onClose={() => setLayer(null)} onSaved={onSaved} /> : null}
       {layer === "password" ? <EditPasswordLayer onClose={() => setLayer(null)} /> : null}
     </>

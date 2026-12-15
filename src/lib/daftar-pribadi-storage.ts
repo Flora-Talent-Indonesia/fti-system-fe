@@ -1,3 +1,7 @@
+import { api } from "@/lib/api/client";
+import { getAuthUser } from "@/lib/api/auth-session";
+import { isApiMode } from "@/lib/api/config";
+import { cacheGet, cacheSave } from "@/lib/api/remote-cache";
 import type { CVData } from "@/components/cv-form/types";
 import { defaultCVData } from "@/components/cv-form/defaults";
 
@@ -22,6 +26,10 @@ export function mergeCvData(partial: Partial<CVData> | null | undefined): CVData
 }
 
 export function loadDaftarPribadiCv(): CVData | null {
+  if (isApiMode()) {
+    const cached = cacheGet<Partial<CVData> | null>("cv");
+    return cached ? mergeCvData(cached) : null;
+  }
   if (typeof window === "undefined") return null;
   try {
     const raw = localStorage.getItem(CV_KEY);
@@ -33,17 +41,24 @@ export function loadDaftarPribadiCv(): CVData | null {
 }
 
 export function saveDaftarPribadiCv(data: CVData) {
+  if (isApiMode()) {
+    cacheSave("cv", data, (value) => api.put("doc/cv", { body: value }));
+    return;
+  }
   if (typeof window === "undefined") return;
   localStorage.setItem(CV_KEY, JSON.stringify(data));
 }
 
 export function hasDaftarPribadiCv(): boolean {
+  if (isApiMode()) return cacheGet("cv") != null;
   if (typeof window === "undefined") return false;
   return Boolean(localStorage.getItem(CV_KEY));
 }
 
 export function getDaftarPribadiDisplayName(): string {
   const cv = loadDaftarPribadiCv();
-  if (!cv) return "Siswa";
-  return cv.informasi_dasar.nama_lengkap.trim() || cv.informasi_dasar.no_peserta.trim() || "Siswa";
+  const fromCv = cv?.informasi_dasar.nama_lengkap.trim() || cv?.informasi_dasar.no_peserta.trim();
+  if (fromCv) return fromCv;
+  if (isApiMode()) return getAuthUser()?.name || "Siswa";
+  return "Siswa";
 }

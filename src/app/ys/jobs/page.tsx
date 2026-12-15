@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import YsPortalShell from "@/components/ys/YsPortalShell";
 import type { Job } from "@/types";
+import { isApiMode } from "@/lib/api/config";
 import { loadJobs, seedJobsIfEmpty } from "@/lib/job-storage";
 import {
   calculateJobStatus,
@@ -343,7 +344,7 @@ export default function YsJobsPage() {
         </div>
 
         <p className="mt-4 text-xs text-gray-500 text-center">
-          FTI Job Assignmentと同期 · データはlocalStorage · 日付ヘッダーで並び替え
+          FTI Job Assignmentと同期 · {isApiMode() ? "データはサーバー" : "データはlocalStorage"} · 日付ヘッダーで並び替え
         </p>
       </main>
 

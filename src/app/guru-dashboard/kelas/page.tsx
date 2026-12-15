@@ -5,11 +5,12 @@ import Link from "next/link";
 import { createPortal } from "react-dom";
 import { ArrowLeft, Ban, CheckSquare, Pencil, Plus, School, Trash2, UserPlus, X } from "lucide-react";
 import { toast } from "react-hot-toast";
+import { PageLoading } from "@/components/PageLoading";
 import PortalPageShell from "@/components/PortalPageShell";
 import KelasPertemuanField, { pertemuanInput } from "@/components/fti/KelasPertemuanField";
 import FtiApiKelas from "@/lib/fti-api-kelas";
 import FtiApiUser from "@/lib/fti-api-user";
-import { LPK_PARTNERS } from "@/data/mock";
+import { lpkFilterOptions } from "@/lib/catalog-options";
 import { KELAS_CABANG, KELAS_JALUR, jalurLabel, kelasPlacementLabel, pertemuanRule } from "@/lib/fti-kelas-storage";
 import { lpkAsalByUsername } from "../lpk-members";
 import type { KelasCabang, KelasJalur, KelasRecord } from "@/types/student-account";
@@ -277,7 +278,7 @@ export default function GuruKelasPage() {
           </div>
           <div className="min-h-0 max-h-[calc(100dvh-12rem)] overflow-auto">
             {loading ? (
-              <p className="px-4 py-8 text-center text-sm text-gray-400">Memuat data kelas…</p>
+              <PageLoading label="Membuka data kelas" variant="panel" />
             ) : visible.length === 0 ? (
               <p className="px-4 py-8 text-center text-sm text-gray-400">
                 {showInactive ? "Belum ada kelas nonaktif." : "Belum ada kelas aktif."}
@@ -526,7 +527,7 @@ export default function GuruKelasPage() {
                       >
                         <option value="semua">Semua</option>
                         <option value="fti">FTI</option>
-                        {LPK_PARTNERS.map((partner) => (
+                        {lpkFilterOptions().map((partner) => (
                           <option key={partner.id} value={partner.name}>{partner.name}</option>
                         ))}
                       </select>

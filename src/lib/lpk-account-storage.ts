@@ -1,3 +1,5 @@
+import { isApiMode } from "@/lib/api/config";
+import { cacheGet } from "@/lib/api/remote-cache";
 import type { LpkMitraAccount } from "@/types/lpk-account";
 import { lpkOrderOf, lpkPublicId, lpkRouteId } from "@/lib/participant-id";
 
@@ -47,6 +49,7 @@ export function getInitialLpkAccounts(): LpkMitraAccount[] {
 }
 
 export function loadLpkAccounts(): LpkMitraAccount[] {
+  if (isApiMode()) return cacheGet<LpkMitraAccount[]>("lpkAccounts") ?? [];
   if (typeof window === "undefined") return getInitialLpkAccounts();
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -63,7 +66,15 @@ export function saveLpkAccounts(accounts: LpkMitraAccount[]) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(accounts));
 }
 
+/** Akun LPK yang sedang login. Mode demo memakai LPK contoh pertama. */
+export function currentLpkPortal(): LpkMitraAccount | null {
+  const accounts = isApiMode() ? loadLpkAccounts() : seedLpkAccountsIfEmpty();
+  if (isApiMode()) return accounts[0] ?? null;
+  return accounts.find((item) => item.id === "lpk-01") ?? null;
+}
+
 export function seedLpkAccountsIfEmpty(): LpkMitraAccount[] {
+  if (isApiMode()) return loadLpkAccounts();
   if (typeof window === "undefined") return getInitialLpkAccounts();
   const version = localStorage.getItem(SEED_FLAG);
   if (version === SEED_VERSION) {

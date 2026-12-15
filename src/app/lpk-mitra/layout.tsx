@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { PortalAccessGate } from "@/components/PortalAccessGate";
 import { setActivePortal } from "@/lib/portal-session";
 
 export default function LpkMitraLayout({ children }: { children: React.ReactNode }) {
@@ -8,5 +9,5 @@ export default function LpkMitraLayout({ children }: { children: React.ReactNode
     setActivePortal("lpk");
   }, []);
 
-  return children;
+  return <PortalAccessGate access="lpk">{children}</PortalAccessGate>;
 }

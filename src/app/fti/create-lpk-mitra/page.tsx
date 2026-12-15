@@ -18,16 +18,13 @@ import {
 } from "lucide-react";
 import { toast } from "react-hot-toast";
 import SearchField from "@/components/SearchField";
+import { PageLoading } from "@/components/PageLoading";
 import PortalPageShell from "@/components/PortalPageShell";
 import type { LpkMitraAccount } from "@/types/lpk-account";
-import {
-  createLpkAccount,
-  deleteLpkAccountPermanent,
-  formatLpkAccountDate,
-  loadLpkAccounts,
-  seedLpkAccountsIfEmpty,
-  updateLpkAccount,
-} from "@/lib/lpk-account-storage";
+import { errorMessage } from "@/lib/api/client";
+import { isApiMode } from "@/lib/api/config";
+import { createLpkAccount, deleteLpkAccount, listLpkAccounts, setLpkActive } from "@/lib/api/lpk-api";
+import { formatLpkAccountDate } from "@/lib/lpk-account-storage";
 import EditLpkMitraModal from "./components/EditLpkMitraModal";
 import UpdateLpkPasswordModal from "./components/UpdateLpkPasswordModal";
 
@@ -41,7 +38,8 @@ export default function CreateLpkMitraPage() {
   const [contactPhone, setContactPhone] = useState("");
   const [mouStart, setMouStart] = useState("");
   const [mouEnd, setMouEnd] = useState("");
-  const [mouFileName, setMouFileName] = useState("");
+  const [mouFile, setMouFile] = useState<File | null>(null);
+  const [mouInputKey, setMouInputKey] = useState(0);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -54,15 +52,25 @@ export default function CreateLpkMitraPage() {
   const [editAccount, setEditAccount] = useState<LpkMitraAccount | null>(null);
   const [passwordAccount, setPasswordAccount] = useState<LpkMitraAccount | null>(null);
 
-  const refresh = useCallback(() => {
-    setAccounts(loadLpkAccounts());
-    setLoading(false);
-  }, []);
+  const [reloadKey, setReloadKey] = useState(0);
+  const refresh = useCallback(() => setReloadKey((value) => value + 1), []);
 
   useEffect(() => {
-    seedLpkAccountsIfEmpty();
-    refresh();
-  }, [refresh]);
+    let cancelled = false;
+    listLpkAccounts()
+      .then((list) => {
+        if (!cancelled) setAccounts(list);
+      })
+      .catch((error) => {
+        if (!cancelled) toast.error(errorMessage(error));
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [reloadKey]);
 
   const filtered = useMemo(() => {
     const pool = accounts.filter((a) => (showInactive ? !a.isActive : a.isActive));
@@ -79,8 +87,9 @@ export default function CreateLpkMitraPage() {
   const passwordMismatch =
     lpkConfirmPassword.length > 0 && lpkPassword !== lpkConfirmPassword;
 
-  const handleSaveAccount = (e: React.FormEvent) => {
+  const handleSaveAccount = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSaving) return;
     if (!lpkName.trim() || !lpkUsername.trim() || !lpkKota.trim() || !lpkPassword.trim()) {
       toast.error("Mohon lengkapi semua field terlebih dahulu.");
       return;
@@ -90,26 +99,25 @@ export default function CreateLpkMitraPage() {
       return;
     }
 
-    const userName = lpkUsername.trim().toUpperCase();
-    if (loadLpkAccounts().some((a) => a.userName === userName)) {
-      toast.error("Username sudah dipakai.");
-      return;
-    }
-
     setIsSaving(true);
     try {
-      createLpkAccount({
+      const result = await createLpkAccount({
         name: lpkName,
-        userName,
+        userName: lpkUsername,
         kota: lpkKota,
-        password: lpkPassword.trim(),
+        password: lpkPassword,
         contactName,
         contactPhone,
         mouStart,
         mouEnd,
-        mouFileName,
+        mouFile,
       });
+      if (!result.ok) {
+        toast.error(result.message);
+        return;
+      }
       toast.success(`Berhasil membuat akun LPK: ${lpkName.trim().toUpperCase()}`);
+      if (result.warning) toast.error(result.warning);
       setLpkName("");
       setLpkUsername("");
       setLpkKota("");
@@ -119,22 +127,31 @@ export default function CreateLpkMitraPage() {
       setContactPhone("");
       setMouStart("");
       setMouEnd("");
-      setMouFileName("");
+      setMouFile(null);
+      setMouInputKey((value) => value + 1);
       refresh();
     } finally {
       setIsSaving(false);
     }
   };
 
-  const handleToggleActive = (account: LpkMitraAccount) => {
-    updateLpkAccount(account.id, { isActive: !account.isActive });
+  const handleToggleActive = async (account: LpkMitraAccount) => {
+    const result = await setLpkActive(account, !account.isActive);
+    if (!result.ok) {
+      toast.error(result.message);
+      return;
+    }
     toast.success(`Akun LPK berhasil di${account.isActive ? "nonaktifkan" : "aktifkan"}.`);
     refresh();
   };
 
-  const handleDeletePermanent = (account: LpkMitraAccount) => {
+  const handleDeletePermanent = async (account: LpkMitraAccount) => {
     if (!confirm(`Hapus permanen akun ${account.name}?`)) return;
-    deleteLpkAccountPermanent(account.id);
+    const result = await deleteLpkAccount(account);
+    if (!result.ok) {
+      toast.error(result.message);
+      return;
+    }
     toast.success("Akun LPK dihapus permanen.");
     refresh();
   };
@@ -158,9 +175,11 @@ export default function CreateLpkMitraPage() {
               <p className="mt-1 text-xs font-medium uppercase tracking-widest text-gray-500">
                 Buat dan kelola akun login portal LPK Mitra
               </p>
-              <p className="mt-1 text-[11px] text-gray-400">
-                Mode testing — data akun LPK disimpan di localStorage browser.
-              </p>
+              {!isApiMode() && (
+                <p className="mt-1 text-[11px] text-gray-400">
+                  Mode testing — data akun LPK disimpan di localStorage browser.
+                </p>
+              )}
             </div>
           </div>
         </header>
@@ -261,12 +280,13 @@ export default function CreateLpkMitraPage() {
                     PDF MOU
                   </label>
                   <input
+                    key={mouInputKey}
                     type="file"
-                    accept=".pdf"
+                    accept="application/pdf,.pdf"
                     className="text-sm"
-                    onChange={(e) => setMouFileName(e.target.files?.[0]?.name ?? "")}
+                    onChange={(e) => setMouFile(e.target.files?.[0] ?? null)}
                   />
-                  {mouFileName && <p className="text-xs text-gray-500 mt-1">{mouFileName}</p>}
+                  {mouFile && <p className="text-xs text-gray-500 mt-1">{mouFile.name}</p>}
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
@@ -366,7 +386,7 @@ export default function CreateLpkMitraPage() {
 
               <div className="min-h-0 flex-1 overflow-auto">
                 {loading ? (
-                  <div className="p-16 text-center text-sm text-gray-500">Memuat daftar LPK…</div>
+                  <PageLoading label="Membuka daftar LPK" variant="panel" />
                 ) : filtered.length === 0 ? (
                   <div className="flex h-full min-h-40 flex-col items-center justify-center p-8 text-center text-gray-400">
                     <Building2 size={48} strokeWidth={1} className="mb-4 opacity-30" />
@@ -467,10 +487,8 @@ export default function CreateLpkMitraPage() {
 
       {editAccount && (
         <EditLpkMitraModal
-          accountId={editAccount.id}
-          initialName={editAccount.name}
-          initialUserName={editAccount.userName}
-          initialKota={editAccount.kota}
+          key={editAccount.id}
+          account={editAccount}
           onClose={() => setEditAccount(null)}
           onSuccess={refresh}
         />
@@ -478,8 +496,8 @@ export default function CreateLpkMitraPage() {
 
       {passwordAccount && (
         <UpdateLpkPasswordModal
-          accountId={passwordAccount.id}
-          userName={passwordAccount.userName}
+          key={passwordAccount.id}
+          account={passwordAccount}
           onClose={() => setPasswordAccount(null)}
           onSuccess={() => {}}
         />

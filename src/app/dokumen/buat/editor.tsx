@@ -6,6 +6,7 @@ import { Building2, FileText, Loader2, Trash2, UserPlus } from "lucide-react";
 import SearchField from "@/components/SearchField";
 import { toast } from "react-hot-toast";
 import { CenteredPortal } from "@/components/CenteredPortal";
+import { PageLoading } from "@/components/PageLoading";
 import {
   COE_GROUPS,
   SHARED_FIELDS,
@@ -244,13 +245,7 @@ export function BuatDokumenEditor() {
     write(next, status === "selesai" ? "Lembar COE ditandai selesai." : "Lembar COE disimpan.");
   };
 
-  if (!ready) {
-    return (
-      <main className="flex min-h-screen items-center justify-center bg-[#fdf8fa] text-sm text-gray-500">
-        Membuka dokumen…
-      </main>
-    );
-  }
+  if (!ready) return <PageLoading label="Membuka dokumen" />;
 
   if (!batch) {
     return (

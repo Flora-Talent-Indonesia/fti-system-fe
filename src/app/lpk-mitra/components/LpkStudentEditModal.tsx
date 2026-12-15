@@ -18,7 +18,8 @@ import { PHOTO_ACCEPT_INPUT, TOOLTIP_PHOTO_UPLOAD, isAllowedPhotoUpload } from "
 import { lpkStudentToCvData } from "@/lib/cv-to-lpk-student";
 import { validateSertifikatRows } from "@/lib/cv-form-validation";
 import { toKatakana } from "@/lib/katakana-master";
-import { FTI_ANGKATAN_OPTIONS, FTI_KELAS_OPTIONS } from "@/data/dummy-fti-students";
+import { FTI_ANGKATAN_OPTIONS } from "@/data/dummy-fti-students";
+import { kelasFilterOptions } from "@/lib/catalog-options";
 import { lembagaLabel } from "@/lib/placement";
 import { seedJobsIfEmpty } from "@/lib/job-storage";
 import type { Job } from "@/types";
@@ -421,7 +422,7 @@ export default function LpkStudentEditModal({
                     label="Kelas"
                     value={draft.kelas}
                     onChange={(v) => patch({ kelas: v })}
-                    options={selectOptions(FTI_KELAS_OPTIONS, draft.kelas)}
+                    options={selectOptions(kelasFilterOptions(), draft.kelas)}
                     placeholder="Pilih kelas"
                   />
                   <FormSelect

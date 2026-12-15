@@ -4,23 +4,48 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { FileText, LogOut, Settings, Users } from "lucide-react";
+import { toast } from "react-hot-toast";
+import { useInAccessShell } from "@/components/AccessShell";
+import { LogoutLink } from "@/components/LogoutLink";
 import LpkMitraShell from "@/components/lpk/LpkMitraShell";
 import LpkHubCard from "@/components/lpk/LpkHubCard";
 import { useLiveClock } from "@/hooks/use-live-clock";
+import { errorMessage } from "@/lib/api/client";
+import { isApiMode } from "@/lib/api/config";
+import { canOpenLpkMou, getMyLpkAccount, openLpkMouFile } from "@/lib/api/lpk-api";
 import { formatJapaneseDateTime } from "@/lib/format-japanese-datetime";
-import { isMouExpired, mouDaysLeft, seedLpkAccountsIfEmpty } from "@/lib/lpk-account-storage";
+import { isMouExpired, mouDaysLeft } from "@/lib/lpk-account-storage";
 import type { LpkMitraAccount } from "@/types/lpk-account";
 
-/** Nama LPK untuk demo FE — nanti dari auth / profil login. */
-const LPK_DISPLAY_NAME = "LPK Mitra Sukabumi";
+/** Nama LPK di mode demo. Mode API memakai nama akun yang login. */
+const DEMO_LPK_DISPLAY_NAME = "LPK Mitra Sukabumi";
 
 export default function LpkMitraHubPage() {
   const now = useLiveClock();
+  const inShell = useInAccessShell();
   const [account, setAccount] = useState<LpkMitraAccount | null>(null);
 
   useEffect(() => {
-    setAccount(seedLpkAccountsIfEmpty().find((item) => item.id === "lpk-01") ?? null);
+    let cancelled = false;
+    getMyLpkAccount()
+      .then((value) => {
+        if (!cancelled) setAccount(value);
+      })
+      .catch((error) => {
+        if (!cancelled) toast.error(errorMessage(error));
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
+
+  const displayName = isApiMode() ? (account?.name ?? "…") : DEMO_LPK_DISPLAY_NAME;
+
+  const viewMou = async () => {
+    if (!account) return;
+    const result = await openLpkMouFile(account);
+    if (!result.ok) toast.error(result.message);
+  };
 
   const days = account ? mouDaysLeft(account) : null;
 
@@ -31,6 +56,7 @@ export default function LpkMitraHubPage() {
           <header className="flex shrink-0 items-start justify-between gap-4 border-b border-gray-200/80 pb-3">
             <div className="min-w-0">
               <div className="flex items-center gap-2.5">
+                {inShell ? null : (
                 <Link
                   href="/"
                   className="shrink-0 rounded-md border border-gray-200 bg-white p-1.5 text-gray-700 transition-colors hover:border-primary-pink/40 hover:bg-primary-pink-light"
@@ -39,6 +65,7 @@ export default function LpkMitraHubPage() {
                 >
                   <Settings size={18} strokeWidth={1.5} />
                 </Link>
+                )}
                 <Image
                   src="/logo/logo-fti.png"
                   alt="Flora Talent Indonesia"
@@ -60,19 +87,19 @@ export default function LpkMitraHubPage() {
                 </p>
                 <p className="text-sm text-gray-800 leading-none">
                   Selamat datang,{" "}
-                  <span className="font-semibold text-[#be185d]">{LPK_DISPLAY_NAME}</span>
+                  <span className="font-semibold text-[#be185d]">{displayName}</span>
                 </p>
               </div>
             </div>
 
             <div className="flex shrink-0 flex-col items-end gap-2">
-              <Link
+              <LogoutLink
                 href="/"
                 className="inline-flex items-center gap-2 rounded-md border border-gray-200 bg-white px-3 py-2 text-xs font-medium uppercase tracking-wide text-gray-600 transition-colors hover:border-red-800 hover:bg-red-800 hover:text-white"
               >
                 <LogOut size={15} />
                 Keluar
-              </Link>
+              </LogoutLink>
               <div className="text-right">
                 <p className="text-[10px] font-semibold tracking-wide text-gray-500">
                   Servertime
@@ -118,7 +145,16 @@ export default function LpkMitraHubPage() {
               <p>
                 Contact person: {account?.contactName || "—"} · {account?.contactPhone || "—"}
               </p>
-              <p>Berkas: {account?.mouFileName || "—"}</p>
+              <p>
+                Berkas:{" "}
+                {account && canOpenLpkMou(account) ? (
+                  <button type="button" className="text-primary-pink underline underline-offset-2" onClick={viewMou}>
+                    {account.mouFileName || "Lihat file MOU"}
+                  </button>
+                ) : (
+                  account?.mouFileName || "—"
+                )}
+              </p>
             </div>
             {account && isMouExpired(account) && (
               <p className="mt-1 text-red-700">
@@ -127,10 +163,12 @@ export default function LpkMitraHubPage() {
             )}
           </section>
 
-          <p className="mt-2 shrink-0 border border-primary-pink/20 bg-white/70 px-4 py-2 text-xs text-gray-700">
-            <strong>Mode testing:</strong> Semua data masih dummy untuk pengujian frontend. Siswa tidak
-            memiliki akses login — input sepenuhnya oleh admin LPK Mitra.
-          </p>
+          {!isApiMode() && (
+            <p className="mt-2 shrink-0 border border-primary-pink/20 bg-white/70 px-4 py-2 text-xs text-gray-700">
+              <strong>Mode testing:</strong> Semua data masih dummy untuk pengujian frontend. Siswa tidak
+              memiliki akses login — input sepenuhnya oleh admin LPK Mitra.
+            </p>
+          )}
 
           <p className="mt-2 shrink-0 text-center text-[10px] uppercase tracking-[0.3em] text-gray-400 select-none">
             桜 · Sakura · Flora Talent Indonesia

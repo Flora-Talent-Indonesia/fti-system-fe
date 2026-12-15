@@ -15,12 +15,11 @@ import {
   visibleKelas,
 } from "@/lib/fti-kelas-storage";
 import { omitInactiveByNumber } from "@/lib/fti-student-account-storage";
-import { assignedLpkGuruSiswa } from "../lpk-members";
+import { assignedLpkGuruSiswa, guruFtiRoster } from "../lpk-members";
 import type { GuruSiswa } from "../siswa";
 import type { KelasJalur, KelasRecord } from "@/types/student-account";
 import AttendanceDial, { type DialChoice } from "./AttendanceDial";
 import {
-  ABSENSI_ROSTER,
   ATTENDANCE_TRACKS,
   GURU_PUSAT_OPTIONS,
   SESSION_WINDOW,
@@ -139,7 +138,15 @@ export default function AbsensiPage() {
   const students = useMemo(() => {
     const query = searchTerm.trim().toLowerCase();
     const roster = [
-      ...ABSENSI_ROSTER,
+      ...guruFtiRoster().map((siswa) => ({
+        id: siswa.id,
+        noPeserta: siswa.noPeserta,
+        nama: siswa.nama,
+        katakana: siswa.katakana,
+        angkatan: siswa.angkatan,
+        kelas: siswa.kelas,
+        pusat: siswa.pusat,
+      })),
       ...lpkRoster.map((siswa) => ({
         id: siswa.id,
         noPeserta: siswa.noPeserta,

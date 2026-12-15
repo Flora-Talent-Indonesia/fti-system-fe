@@ -18,7 +18,8 @@ import CvPreviewPanel from "@/components/cv-form/components/CvPreviewPanel";
 import LpkProgramFields from "@/components/lpk/LpkProgramFields";
 import { cvDataToLpkStudent } from "@/lib/cv-to-lpk-student";
 import { loadLpkStudents, upsertLpkStudent } from "@/lib/lpk-student-storage";
-import { seedLpkAccountsIfEmpty } from "@/lib/lpk-account-storage";
+import { isApiMode } from "@/lib/api/config";
+import { currentLpkPortal } from "@/lib/lpk-account-storage";
 import { nextMitraStudentId } from "@/lib/participant-id";
 import { validateSertifikatRows } from "@/lib/cv-form-validation";
 import { isKeluargaFilled } from "@/lib/cv-slots";
@@ -89,8 +90,9 @@ export default function TambahSiswaPage() {
 
   const handleSubmit = () => {
     if (!validateStep(5) || !validateStep(6) || !validateStep(8)) return;
+    const portal = currentLpkPortal();
     const record = cvDataToLpkStudent(data, {
-      asalLpk: "LPK Mitra Sukabumi",
+      asalLpk: portal?.name || "LPK Mitra Sukabumi",
       asal,
       jenisPekerjaan: job.trim(),
     });
@@ -99,7 +101,6 @@ export default function TambahSiswaPage() {
     record.tanggal_kelulusan = "";
     record.perkiraan_masuk_jepang = "";
     record.tanggal_keberangkatan = "";
-    const portal = seedLpkAccountsIfEmpty().find((item) => item.id === "lpk-01");
     record.no_peserta = nextMitraStudentId(portal?.code || "MFTI01", loadLpkStudents().map((student) => student.no_peserta));
     upsertLpkStudent(record);
     toast.success(`Siswa ${record.nama_lengkap} berhasil ditambahkan.`);
@@ -160,14 +161,14 @@ export default function TambahSiswaPage() {
             </div>
           </button>
         ))}
-        <button
+        {!isApiMode() && <button
           type="button"
           onClick={loadDummyData}
           className="mt-auto flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-primary-pink border border-primary-pink/30 rounded-xl hover:bg-primary-pink-light transition"
         >
           <Sparkles size={14} />
           Muat data contoh
-        </button>
+        </button>}
       </aside>
 
       {/* Main */}
@@ -197,13 +198,15 @@ export default function TambahSiswaPage() {
               style={{ width: `${(step / STEPS.length) * 100}%` }}
             />
           </div>
-          <button
-            type="button"
-            onClick={loadDummyData}
-            className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-primary-pink"
-          >
-            <Sparkles size={13} /> Muat data contoh
-          </button>
+          {!isApiMode() && (
+            <button
+              type="button"
+              onClick={loadDummyData}
+              className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-primary-pink"
+            >
+              <Sparkles size={13} /> Muat data contoh
+            </button>
+          )}
         </div>
 
         <div className="max-w-6xl mx-auto">
@@ -330,7 +333,7 @@ export default function TambahSiswaPage() {
                 onProgram={setProgram}
                 job={job}
                 onJob={setJob}
-                asalLpk="LPK Mitra Sukabumi"
+                asalLpk={currentLpkPortal()?.name || "LPK Mitra Sukabumi"}
               />
             )}
 

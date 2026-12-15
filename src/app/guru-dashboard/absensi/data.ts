@@ -1,3 +1,6 @@
+import { api } from "@/lib/api/client";
+import { isApiMode } from "@/lib/api/config";
+import { cacheGet, cacheSave } from "@/lib/api/remote-cache";
 import { FTI_ANGKATAN_OPTIONS, FTI_KELAS_OPTIONS } from "@/data/dummy-fti-students";
 import { GURU_PUSAT_OPTIONS, GURU_SISWA } from "../siswa";
 
@@ -153,32 +156,44 @@ function sanitizeSessions(value: unknown, count: number): SessionRecord[] {
 
 export function readAttendanceStore(): AttendanceStore {
   const fresh = emptyAttendanceStore();
+  if (isApiMode()) {
+    const cached = cacheGet<Partial<AttendanceStore>>("absensi");
+    if (!cached) return fresh;
+    return sanitizeStore(cached);
+  }
   if (typeof window === "undefined") return fresh;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return fresh;
-    const parsed = JSON.parse(raw) as Partial<AttendanceStore> & { N5?: unknown };
-    const counts = defaultAttendanceCounts();
-    (Object.keys(counts) as AttendanceTrackId[]).forEach((id) => {
-      const stored = parsed.counts?.[id];
-      counts[id] = clampSessionCount(id, typeof stored === "number" ? stored : counts[id]);
-    });
-    const legacyMagang = parsed.tracks?.magang ?? parsed.N5;
-    return {
-      counts,
-      tracks: {
-        magang: sanitizeSessions(legacyMagang, counts.magang),
-        ikusei: sanitizeSessions(parsed.tracks?.ikusei, counts.ikusei),
-        driver: sanitizeSessions(parsed.tracks?.driver, counts.driver),
-      },
-    };
+    return sanitizeStore(JSON.parse(raw) as Partial<AttendanceStore> & { N5?: unknown });
   } catch {
     return fresh;
   }
 }
 
 export function writeAttendanceStore(store: AttendanceStore) {
+  if (isApiMode()) {
+    cacheSave("absensi", store, (value) => api.put("doc/absensi", { body: value }));
+    return;
+  }
   window.localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+}
+
+function sanitizeStore(parsed: Partial<AttendanceStore> & { N5?: unknown }): AttendanceStore {
+  const counts = defaultAttendanceCounts();
+  (Object.keys(counts) as AttendanceTrackId[]).forEach((id) => {
+    const stored = parsed.counts?.[id];
+    counts[id] = clampSessionCount(id, typeof stored === "number" ? stored : counts[id]);
+  });
+  const legacyMagang = parsed.tracks?.magang ?? parsed.N5;
+  return {
+    counts,
+    tracks: {
+      magang: sanitizeSessions(legacyMagang, counts.magang),
+      ikusei: sanitizeSessions(parsed.tracks?.ikusei, counts.ikusei),
+      driver: sanitizeSessions(parsed.tracks?.driver, counts.driver),
+    },
+  };
 }
 
 /** Pertemuan tetap setiap Senin, mulai 2 November 2026. Bukan tanggal yang diketik guru. */

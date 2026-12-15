@@ -15,16 +15,22 @@ import {
   UserPlus,
 } from "lucide-react";
 import { toast } from "react-hot-toast";
+import { PageLoading } from "@/components/PageLoading";
 import PortalPageShell from "@/components/PortalPageShell";
 import SearchField from "@/components/SearchField";
 import {
-  PORTAL_ACCESS_OPTIONS,
   createPortalAccount,
   deletePortalAccount,
-  portalLabel,
-  seedPortalAccounts,
+  listPortalAccounts,
+  setPortalAccountActive,
   updatePortalAccount,
   updatePortalAccountPassword,
+} from "@/lib/api/account-api";
+import { errorMessage } from "@/lib/api/client";
+import { isApiMode } from "@/lib/api/config";
+import {
+  PORTAL_ACCESS_OPTIONS,
+  portalLabel,
   type PortalAccessId,
   type PortalAccount,
 } from "@/lib/portal-accounts";
@@ -119,14 +125,25 @@ export default function AccountManagementPage() {
   const [editAccount, setEditAccount] = useState<PortalAccount | null>(null);
   const [passwordAccount, setPasswordAccount] = useState<PortalAccount | null>(null);
 
-  const refresh = useCallback(() => {
-    setAccounts(seedPortalAccounts());
-    setLoading(false);
-  }, []);
+  const [reloadKey, setReloadKey] = useState(0);
+  const refresh = useCallback(() => setReloadKey((value) => value + 1), []);
 
   useEffect(() => {
-    refresh();
-  }, [refresh]);
+    let cancelled = false;
+    listPortalAccounts()
+      .then((list) => {
+        if (!cancelled) setAccounts(list);
+      })
+      .catch((error) => {
+        if (!cancelled) toast.error(errorMessage(error));
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [reloadKey]);
 
   const filtered = useMemo(() => {
     const pool = accounts.filter((account) => (showInactive ? !account.isActive : account.isActive));
@@ -148,14 +165,15 @@ export default function AccountManagementPage() {
 
   const mismatch = confirmPassword.length > 0 && password !== confirmPassword;
 
-  const handleCreate = (event: React.FormEvent) => {
+  const handleCreate = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (saving) return;
     if (password !== confirmPassword) {
       toast.error("Password dan konfirmasi tidak cocok.");
       return;
     }
     setSaving(true);
-    const result = createPortalAccount({ displayName, userName, password, access });
+    const result = await createPortalAccount({ displayName, userName, password, access });
     setSaving(false);
     if (!result.ok) {
       toast.error(result.message);
@@ -170,8 +188,8 @@ export default function AccountManagementPage() {
     refresh();
   };
 
-  const toggleActive = (account: PortalAccount) => {
-    const result = updatePortalAccount(account.id, { isActive: !account.isActive });
+  const toggleActive = async (account: PortalAccount) => {
+    const result = await setPortalAccountActive(account, !account.isActive);
     if (!result.ok) {
       toast.error(result.message);
       return;
@@ -180,9 +198,9 @@ export default function AccountManagementPage() {
     refresh();
   };
 
-  const removeAccount = (account: PortalAccount) => {
+  const removeAccount = async (account: PortalAccount) => {
     if (!confirm(`Hapus permanen akun ${account.userName}?`)) return;
-    const result = deletePortalAccount(account.id);
+    const result = await deletePortalAccount(account);
     if (!result.ok) {
       toast.error(result.message);
       return;
@@ -221,7 +239,8 @@ export default function AccountManagementPage() {
                 Buat akun
               </h2>
               <p className="mb-2 shrink-0 text-[11px] leading-snug text-gray-500">
-                Satu portal saja, atau beberapa sekaligus. Login belum mengikuti centang ini.
+                Satu portal saja, atau beberapa sekaligus.
+                {isApiMode() ? " Login mengikuti centang ini." : " Login belum mengikuti centang ini."}
               </p>
 
               <form onSubmit={handleCreate} className="flex min-h-0 flex-1 flex-col gap-2">
@@ -322,7 +341,7 @@ export default function AccountManagementPage() {
 
               <div className="min-h-0 flex-1 overflow-auto">
                 {loading ? (
-                  <div className="p-16 text-center text-sm text-gray-500">Memuat akun…</div>
+                  <PageLoading label="Membuka akun" variant="panel" />
                 ) : filtered.length === 0 ? (
                   <div className="flex min-h-[300px] flex-col items-center justify-center p-8 text-center text-gray-400">
                     <UserPlus size={48} strokeWidth={1} className="mb-4 opacity-30" />
@@ -426,7 +445,9 @@ export default function AccountManagementPage() {
         </div>
 
         <p className="mt-1.5 shrink-0 text-center text-[10px] text-gray-500">
-          Belum diaktifkan. Halaman ini untuk superadmin. Login belum mengikuti centang portal.
+          {isApiMode()
+            ? "Halaman ini untuk superadmin. Akun hanya bisa membuka portal yang dicentang."
+            : "Belum diaktifkan. Halaman ini untuk superadmin. Login belum mengikuti centang portal."}
         </p>
       </main>
 
@@ -526,10 +547,11 @@ function EditAccessModal({
     return () => document.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  const save = (event: React.FormEvent) => {
+  const save = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (saving) return;
     setSaving(true);
-    const result = updatePortalAccount(account.id, {
+    const result = await updatePortalAccount(account, {
       displayName: name,
       userName: nameUser,
       access: picked,
@@ -566,7 +588,9 @@ function EditAccessModal({
           <AccessPicker value={picked} onChange={setPicked} lockFti={account.protected} />
           {account.protected ? (
             <p className="text-xs leading-relaxed text-gray-500">
-              Akun contoh ADMIN tetap tercatat punya akses FTI. Centang ini belum dipakai untuk login.
+              {isApiMode()
+                ? "Akun superadmin selalu punya akses FTI dan username-nya tidak bisa diubah."
+                : "Akun contoh ADMIN tetap tercatat punya akses FTI. Centang ini belum dipakai untuk login."}
             </p>
           ) : null}
         </div>
@@ -606,14 +630,15 @@ function PasswordModal({
     return () => document.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  const save = (event: React.FormEvent) => {
+  const save = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (saving) return;
     if (nextPassword !== confirmPassword) {
       toast.error("Password dan konfirmasi tidak sama.");
       return;
     }
     setSaving(true);
-    const result = updatePortalAccountPassword(account.id, nextPassword);
+    const result = await updatePortalAccountPassword(account, nextPassword);
     setSaving(false);
     if (!result.ok) {
       toast.error(result.message);

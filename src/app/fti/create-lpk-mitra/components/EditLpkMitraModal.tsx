@@ -1,60 +1,41 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Save, X } from "lucide-react";
 import { toast } from "react-hot-toast";
-import { loadLpkAccounts, updateLpkAccount } from "@/lib/lpk-account-storage";
+import { updateLpkProfile } from "@/lib/api/lpk-api";
+import type { LpkMitraAccount } from "@/types/lpk-account";
 
 type Props = {
-  accountId: string;
-  initialName: string;
-  initialUserName: string;
-  initialKota: string;
+  account: LpkMitraAccount;
   onClose: () => void;
   onSuccess: () => void;
 };
 
-export default function EditLpkMitraModal({
-  accountId,
-  initialName,
-  initialUserName,
-  initialKota,
-  onClose,
-  onSuccess,
-}: Props) {
+export default function EditLpkMitraModal({ account, onClose, onSuccess }: Props) {
+  const initialName = account.name;
+  const initialUserName = account.userName;
+  const initialKota = account.kota;
   const [name, setName] = useState(initialName);
   const [userName, setUserName] = useState(initialUserName);
   const [kota, setKota] = useState(initialKota);
   const [isSaving, setIsSaving] = useState(false);
 
-  useEffect(() => {
-    setName(initialName);
-    setUserName(initialUserName);
-    setKota(initialKota);
-  }, [initialName, initialUserName, initialKota]);
-
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSaving) return;
     if (!name.trim() || !userName.trim() || !kota.trim()) {
       toast.error("Mohon lengkapi semua field.");
       return;
     }
 
-    const dup = loadLpkAccounts().some(
-      (a) => a.id !== accountId && a.userName === userName.trim().toUpperCase()
-    );
-    if (dup) {
-      toast.error("Username sudah dipakai akun LPK lain.");
-      return;
-    }
-
     setIsSaving(true);
     try {
-      updateLpkAccount(accountId, {
-        name: name.trim().toUpperCase(),
-        userName: userName.trim().toUpperCase(),
-        kota: kota.trim(),
-      });
+      const result = await updateLpkProfile(account, { name, userName, kota });
+      if (!result.ok) {
+        toast.error(result.message);
+        return;
+      }
       toast.success("Data LPK Mitra berhasil diperbarui.");
       onSuccess();
       onClose();

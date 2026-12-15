@@ -10,6 +10,8 @@ import {
   updateFtiAdminPassword,
   type FtiAdminAccount,
 } from "@/lib/fti-admin-account";
+import { isApiMode } from "@/lib/api/config";
+import { API_PASSWORD_HINT, changeOwnPassword, passwordFormAccount } from "@/lib/api/own-password";
 
 export default function ChangePasswordPage() {
   const [account, setAccount] = useState<FtiAdminAccount | null>(null);
@@ -22,13 +24,14 @@ export default function ChangePasswordPage() {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    setAccount(loadFtiAdminAccount());
+    setAccount(passwordFormAccount(loadFtiAdminAccount));
   }, []);
 
   const mismatch = confirmPassword.length > 0 && nextPassword !== confirmPassword;
 
-  const handleSubmit = (event: React.FormEvent) => {
+  const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (saving) return;
     if (!currentPassword) {
       toast.error("Masukkan password saat ini.");
       return;
@@ -43,13 +46,13 @@ export default function ChangePasswordPage() {
     }
 
     setSaving(true);
-    const result = updateFtiAdminPassword(currentPassword, nextPassword);
+    const result = await changeOwnPassword(currentPassword, nextPassword, updateFtiAdminPassword);
     setSaving(false);
     if (!result.ok) {
       toast.error(result.message);
       return;
     }
-    setAccount(loadFtiAdminAccount());
+    setAccount(passwordFormAccount(loadFtiAdminAccount));
     setCurrentPassword("");
     setNextPassword("");
     setConfirmPassword("");
@@ -60,7 +63,7 @@ export default function ChangePasswordPage() {
     <FtiPageShell
       title="Change Password"
       titleJa="パスワード変更"
-      subtitle="Ubah password akun Admin FTI"
+      subtitle={isApiMode() ? "Ubah password akun yang sedang masuk" : "Ubah password akun Admin FTI"}
     >
       <form onSubmit={handleSubmit} className="max-w-md border border-gray-200 bg-white p-6">
         <div className="space-y-4">
@@ -107,9 +110,11 @@ export default function ChangePasswordPage() {
         </div>
 
         <p className="mt-4 text-xs leading-relaxed text-gray-500">
-          {account?.password === FTI_ADMIN_DEFAULT_PASSWORD
-            ? `Mode testing. Username ${account.userName}, password awal ${FTI_ADMIN_DEFAULT_PASSWORD}.`
-            : "Password tersimpan di browser ini dan dipakai saat login dengan username admin."}
+          {isApiMode()
+            ? API_PASSWORD_HINT
+            : account?.password === FTI_ADMIN_DEFAULT_PASSWORD
+              ? `Mode testing. Username ${account.userName}, password awal ${FTI_ADMIN_DEFAULT_PASSWORD}.`
+              : "Password tersimpan di browser ini dan dipakai saat login dengan username admin."}
         </p>
 
         <div className="mt-6 flex justify-end border-t border-gray-100 pt-4">

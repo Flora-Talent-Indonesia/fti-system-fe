@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { LogOut, Settings } from "lucide-react";
+import { useInAccessShell } from "@/components/AccessShell";
+import { LogoutLink } from "@/components/LogoutLink";
 import { useLiveClock } from "@/hooks/use-live-clock";
 import { formatJapaneseDateTime } from "@/lib/format-japanese-datetime";
 
@@ -41,6 +43,7 @@ export default function PortalHubHeader({
   settingsItems = [],
 }: PortalHubHeaderProps) {
   const now = useLiveClock();
+  const inShell = useInAccessShell();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const settingsRef = useRef<HTMLDivElement>(null);
   const hasSettingsMenu = settingsItems.length > 0;
@@ -65,7 +68,7 @@ export default function PortalHubHeader({
     <header className="relative z-20 flex shrink-0 items-start justify-between gap-4 border-b border-gray-200/80 pb-3">
       <div className="min-w-0">
         <div className="flex items-center gap-2.5">
-          {hasSettingsMenu ? (
+          {inShell ? null : hasSettingsMenu ? (
             <div className="relative" ref={settingsRef}>
               <button
                 type="button"
@@ -139,13 +142,13 @@ export default function PortalHubHeader({
       </div>
 
       <div className="flex shrink-0 flex-col items-end gap-2">
-        <Link
+        <LogoutLink
           href={logoutHref}
           className="inline-flex items-center gap-2 rounded-md border border-gray-200 bg-white px-3 py-2 text-xs font-medium uppercase tracking-wide text-gray-600 transition-colors hover:border-red-800 hover:bg-red-800 hover:text-white"
         >
           <LogOut size={15} />
           {logoutLabel}
-        </Link>
+        </LogoutLink>
         <div className="text-right">
           <p className="text-[10px] font-semibold tracking-wide text-gray-500">
             Servertime

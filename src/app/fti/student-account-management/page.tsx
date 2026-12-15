@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { PageLoading } from '@/components/PageLoading';
 import PortalPageShell from '@/components/PortalPageShell';
 import TablePagination from '@/components/TablePagination';
 import { useTablePagination } from '@/hooks/useTablePagination';
@@ -13,7 +14,7 @@ import { Trash2 } from 'lucide-react';
 import FtiApiUser from '@/lib/fti-api-user';
 import FtiApiKelas from '@/lib/fti-api-kelas';
 import KelasPertemuanField, { pertemuanInput } from '@/components/fti/KelasPertemuanField';
-import { LPK_PARTNERS } from '@/data/mock';
+import { lpkFilterOptions } from '@/lib/catalog-options';
 import { KELAS_CABANG, KELAS_JALUR, jalurLabel, kelasPlacementLabel, pertemuanRule } from '@/lib/fti-kelas-storage';
 import { lpkAsalByUsername } from '@/app/guru-dashboard/lpk-members';
 import type { KelasCabang, KelasJalur } from '@/types/student-account';
@@ -777,7 +778,7 @@ export default function StudentAccountManagementPage() {
 
         <div className="min-h-0 flex-1 overflow-auto">
           {loading ? (
-            <div className="p-16 text-center text-gray-500 text-sm">Memuat daftar siswa…</div>
+            <PageLoading label="Membuka daftar siswa" variant="panel" />
           ) : filtered.length === 0 ? (
             <div className="p-16 text-center text-gray-500 text-sm">
               {rows.length === 0
@@ -1394,7 +1395,7 @@ export default function StudentAccountManagementPage() {
                 {/* Konten panel */}
                 <div className="min-h-0 flex-1 overflow-auto">
                   {loadingKelasList ? (
-                    <div className="px-4 py-8 text-center text-sm text-gray-400">Memuat data kelas…</div>
+                    <PageLoading label="Membuka data kelas" variant="panel" />
                   ) : kelasList.filter((k) => (showInactiveKelas ? k.is_active === 0 : k.is_active === 1)).length === 0 ? (
                     <div className="px-4 py-8 text-center text-sm text-gray-400">
                       {showInactiveKelas ? 'Belum ada kelas nonaktif.' : 'Belum ada kelas aktif.'}
@@ -1594,7 +1595,7 @@ export default function StudentAccountManagementPage() {
                     >
                       <option value="semua">Semua</option>
                       <option value="fti">FTI</option>
-                      {LPK_PARTNERS.map((partner) => (
+                      {lpkFilterOptions().map((partner) => (
                         <option key={partner.id} value={partner.name}>{partner.name}</option>
                       ))}
                     </select>

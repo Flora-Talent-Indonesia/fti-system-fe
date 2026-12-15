@@ -1,5 +1,4 @@
-"use client";
-
+import { PortalAccessGate } from "@/components/PortalAccessGate";
 import { clearActivePortal, getActivePortal } from "@/lib/portal-session";
 
 export default function DokumenLayout({ children }: { children: React.ReactNode }) {
@@ -7,5 +6,5 @@ export default function DokumenLayout({ children }: { children: React.ReactNode 
     clearActivePortal();
   }
 
-  return children;
+  return <PortalAccessGate access="dokumen">{children}</PortalAccessGate>;
 }
