@@ -48,7 +48,7 @@ export function logoutApi() {
 
 /** Pindah ke login dan mengganti entri riwayat ini, supaya Back tidak kembali ke halaman akun. */
 export function goToLogin() {
-  window.location.replace("/login");
+  window.location.replace("/");
 }
 
 export function leaveToLogin() {

@@ -79,7 +79,7 @@ export default function LpkMitraHubPage() {
                 </span>
               </div>
               <div className="mt-2 flex flex-col gap-2.5">
-                <h1 className="font-serif text-xl tracking-wide text-gray-900 leading-none md:text-2xl">
+                <h1 className="font-bold text-xl tracking-wide text-gray-900 leading-none md:text-2xl">
                   LPK Mitra Dashboard
                 </h1>
                 <p className="text-[10px] font-medium uppercase tracking-[0.22em] text-gray-500 leading-none">
@@ -139,7 +139,7 @@ export default function LpkMitraHubPage() {
 
           <section className="mt-3 shrink-0 border border-gray-200 bg-white px-4 py-2.5 text-xs text-gray-700">
             <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-              <h2 className="font-serif text-base text-gray-900">MOU</h2>
+              <h2 className="font-bold text-base text-gray-900">MOU</h2>
               <p>Berlaku sampai: {account?.mouEnd || "belum diisi FTI"}</p>
               <p>Sisa hari: {days == null ? "—" : days}</p>
               <p>

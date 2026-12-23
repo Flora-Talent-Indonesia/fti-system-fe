@@ -5,7 +5,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { isApiMode } from "@/lib/api/config";
 import { fetchMe, goToLogin, leaveToLogin } from "@/lib/api/auth-api";
-import { AccessShell } from "@/components/AccessShell";
 import { meetsRequirement, portalLinksFor, type AuthUser, type GateRequirement } from "@/lib/api/auth-session";
 import { PageLoading } from "@/components/PageLoading";
 import { portalLabel } from "@/lib/portal-accounts";
@@ -58,7 +57,7 @@ function ApiGate({ access, children }: { access: GateRequirement; children: Reac
     };
   }, [access, pathname, attempt]);
 
-  if (visible.kind === "ok") return <AccessShell user={visible.user}>{children}</AccessShell>;
+  if (visible.kind === "ok") return children;
 
   if (visible.kind === "error") {
     return (
@@ -86,7 +85,7 @@ function ApiGate({ access, children }: { access: GateRequirement; children: Reac
       <main className="flex min-h-screen items-center justify-center bg-[#fdf8fa] p-6 font-sans text-matte-black">
         <div className="w-full max-w-md border border-[#e5e7eb] bg-white px-8 py-10 text-center">
           <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-text-gray">Akses ditolak</p>
-          <h1 className="mt-3 font-serif text-2xl text-gray-900">{requirementLabel(access)}</h1>
+          <h1 className="mt-3 font-bold text-2xl text-gray-900">{requirementLabel(access)}</h1>
           <p className="mt-4 text-sm leading-relaxed text-gray-600">
             Akun <span className="font-semibold text-[#be185d]">{visible.user.name}</span> tidak punya akses ke{" "}
             {requirementLabel(access)}.

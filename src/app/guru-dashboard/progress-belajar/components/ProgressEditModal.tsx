@@ -24,7 +24,7 @@ export default function ProgressEditModal({
   onSikapPeriodChange?: (period: SikapPeriod) => void;
   onClose: () => void;
   onSave: (dirtyScopes: NilaiSaveScope[]) => Promise<void>;
-  onFieldChange: (field: string, value: any, aspect?: AspectKey) => void;
+  onFieldChange: (field: string, value: string | Record<string, string>, aspect?: AspectKey) => void;
 }) {
   const [mounted, setMounted] = useState(false);
   const [localAspect, setLocalAspect] = useState<AspectKey>(initialAspect);
@@ -39,7 +39,7 @@ export default function ProgressEditModal({
     });
   };
 
-  const handleFieldChange = (field: string, value: any, aspect?: AspectKey) => {
+  const handleFieldChange = (field: string, value: string, aspect?: AspectKey) => {
     if (field === 'ujian_n5' || field === 'ujian_n4' || field === 'keterangan') {
       markDirty('exams');
     } else if (aspect) {
@@ -62,10 +62,17 @@ export default function ProgressEditModal({
     }
   };
 
-  useEffect(() => setMounted(true), []);
   useEffect(() => {
+    const timer = window.setTimeout(() => setMounted(true), 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
     setLocalAspect(initialAspect);
     setDirtyScopes(new Set());
+  
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [draft?.no_peserta, initialAspect]);
   if (!mounted || !draft) return null;
 
@@ -87,7 +94,7 @@ export default function ProgressEditModal({
 
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 bg-gray-50">
           <div>
-            <h2 className="text-xl font-serif text-gray-900">Edit Progress Belajar</h2>
+            <h2 className="text-xl font-bold text-gray-900">Edit Progress Belajar</h2>
             <p className="text-xs text-gray-500 mt-1">{draft.nama_lengkap} ({draft.no_peserta})</p>
           </div>
           <button onClick={onClose} className="p-2 border border-gray-200 text-gray-500 hover:text-gray-900 hover:border-gray-400 transition-colors">
@@ -223,7 +230,7 @@ export default function ProgressEditModal({
                         <div key={col.key} className="bg-gray-50/50 p-4 border border-gray-200/80 rounded-xl flex flex-col justify-between">
                           <span className="text-xs font-semibold tracking-wide text-gray-600 uppercase mb-2 truncate" title={col.label}>{col.label}</span>
                           <select
-                            value={(function (v: any) {
+                            value={(function (v: unknown) {
                               let val = String(v ?? '-');
                               if (val === 'sangat_baik' || val.toLowerCase() === 'sangat baik') val = 'Sangat Baik';
                               else if (val === 'baik' || val.toLowerCase() === 'baik') val = 'Baik';

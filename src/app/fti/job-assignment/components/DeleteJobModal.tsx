@@ -15,7 +15,7 @@ export default function DeleteJobModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
       <div className="absolute inset-0" onClick={onClose} aria-hidden />
       <div className="relative z-10 w-full max-w-md bg-white rounded-xl shadow-xl border border-gray-200 p-6">
-        <h2 className="text-lg font-serif text-gray-900 mb-2">Hapus Job?</h2>
+        <h2 className="text-lg font-bold text-gray-900 mb-2">Hapus Job?</h2>
         <p className="text-sm text-gray-600 mb-6">
           Job <strong>{jobTitle}</strong> akan dihapus permanen dari daftar (mode testing).
         </p>

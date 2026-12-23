@@ -46,7 +46,7 @@ export default function GuruDashboardPage() {
                 </span>
               </div>
               <div className="mt-2 flex flex-col gap-2.5">
-                <h1 className="font-serif text-xl leading-none tracking-wide text-gray-900 md:text-2xl">
+                <h1 className="font-bold text-xl leading-none tracking-wide text-gray-900 md:text-2xl">
                   Sensei Dashboard
                 </h1>
                 <p className="text-[10px] font-medium uppercase leading-none tracking-[0.22em] text-gray-500">

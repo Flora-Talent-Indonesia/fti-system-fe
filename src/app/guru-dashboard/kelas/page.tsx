@@ -12,6 +12,8 @@ import FtiApiKelas from "@/lib/fti-api-kelas";
 import FtiApiUser from "@/lib/fti-api-user";
 import { lpkFilterOptions } from "@/lib/catalog-options";
 import { KELAS_CABANG, KELAS_JALUR, jalurLabel, kelasPlacementLabel, pertemuanRule } from "@/lib/fti-kelas-storage";
+import { setFtiKelasByNumber } from "@/lib/fti-data-siswa-storage";
+import { setLpkKelasByNumber } from "@/lib/lpk-student-storage";
 import { lpkAsalByUsername } from "../lpk-members";
 import type { KelasCabang, KelasJalur, KelasRecord } from "@/types/student-account";
 
@@ -69,8 +71,12 @@ export default function GuruKelasPage() {
   }, []);
 
   useEffect(() => {
+    const timer = window.setTimeout(() => {
     setMounted(true);
     void loadKelas();
+  
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [loadKelas]);
 
   const chooseCreateJalur = (jalur: KelasJalur | "") => {
@@ -207,6 +213,14 @@ export default function GuruKelasPage() {
       const removed = previous.filter((id) => !memberIds.includes(id));
       if (added.length > 0) await FtiApiUser().putBulkAssignKelas({ user_ids: added, id_kelas: editTarget.id_kelas });
       if (removed.length > 0) await FtiApiUser().putBulkAssignKelas({ user_ids: removed, id_kelas: null });
+      const touched = new Set([...previous, ...memberIds]);
+      const classNames = new Map<string, string>();
+      for (const user of people) {
+        if (!touched.has(user.user_id)) continue;
+        classNames.set(user.user_name.trim().toUpperCase(), memberIds.includes(user.user_id) ? editName.trim() : "");
+      }
+      setFtiKelasByNumber(classNames);
+      setLpkKelasByNumber(classNames);
       toast.success("Kelas dan siswanya berhasil diperbarui.");
       closeEditor();
       await loadKelas();
@@ -237,7 +251,7 @@ export default function GuruKelasPage() {
               <ArrowLeft size={20} strokeWidth={1.5} />
             </Link>
             <div className="min-w-0">
-              <h1 className="flex items-center gap-2 font-serif text-3xl tracking-wide text-gray-900">
+              <h1 className="flex items-center gap-2 font-bold text-3xl tracking-wide text-gray-900">
                 <School className="shrink-0 text-primary-pink" size={26} strokeWidth={1.5} />
                 <span className="truncate">
                   Kelas <span className="ml-1 font-sans text-lg font-normal tracking-normal text-gray-400">(クラス)</span>
@@ -376,7 +390,7 @@ export default function GuruKelasPage() {
             <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/45 p-4">
               <div className="absolute inset-0" onClick={() => setCreateOpen(false)} aria-hidden />
               <div role="dialog" aria-modal="true" className="relative z-10 w-full max-w-lg border border-gray-200 bg-white p-6 shadow-2xl">
-                <h2 className="mb-1 font-serif text-lg text-gray-900">Buat Kelas Baru</h2>
+                <h2 className="mb-1 font-bold text-lg text-gray-900">Buat Kelas Baru</h2>
                 <p className="mb-5 text-xs text-gray-500">Tentukan TC, nama kelas, dan penilaian. Magang, Flora Ikusei, dan Reguler punya jumlah pertemuan.</p>
                 <div className="space-y-4">
                   <label className="block">
@@ -437,7 +451,7 @@ export default function GuruKelasPage() {
               <div className="absolute inset-0" onClick={closeEditor} aria-hidden />
               <div role="dialog" aria-modal="true" className="relative z-10 flex max-h-[90vh] w-full max-w-4xl flex-col border border-gray-200 bg-white shadow-2xl">
                 <div className="shrink-0 border-b border-gray-100 p-5">
-                  <h2 className="font-serif text-lg text-gray-900">Edit Kelas</h2>
+                  <h2 className="font-bold text-lg text-gray-900">Edit Kelas</h2>
                   <p className="mt-1 text-xs text-gray-500">Ubah data kelas dan siswa yang masuk kelas ini. Status akun tidak diubah dari sini.</p>
                   <div className="mt-4 grid gap-3 md:grid-cols-3">
                     <label className="block">
@@ -581,7 +595,7 @@ export default function GuruKelasPage() {
             <div className="fixed inset-0 z-[130] flex items-center justify-center bg-black/45 p-4">
               <div className="absolute inset-0" onClick={() => setDeactivateTarget(null)} aria-hidden />
               <div role="dialog" aria-modal="true" className="relative z-10 w-full max-w-sm border border-gray-200 bg-white p-6 shadow-2xl">
-                <h2 className="mb-2 font-serif text-lg text-gray-900">Nonaktifkan kelas?</h2>
+                <h2 className="mb-2 font-bold text-lg text-gray-900">Nonaktifkan kelas?</h2>
                 <p className="text-sm leading-relaxed text-gray-600">
                   Kelas <span className="font-semibold text-gray-900">&ldquo;{deactivateTarget.nama_kelas}&rdquo;</span> akan dinonaktifkan.
                   Siswa yang sudah masuk kelas ini tetap, tetapi kelas tidak bisa dipilih untuk penempatan baru.
@@ -624,7 +638,7 @@ export default function GuruKelasPage() {
             <div className="fixed inset-0 z-[130] flex items-center justify-center bg-black/45 p-4">
               <div className="absolute inset-0" onClick={() => setActivateTarget(null)} aria-hidden />
               <div role="dialog" aria-modal="true" className="relative z-10 w-full max-w-sm border border-gray-200 bg-white p-6 shadow-2xl">
-                <h2 className="mb-2 font-serif text-lg text-gray-900">Aktifkan kelas?</h2>
+                <h2 className="mb-2 font-bold text-lg text-gray-900">Aktifkan kelas?</h2>
                 <p className="text-sm text-gray-600">
                   Kelas <span className="font-semibold text-gray-900">&ldquo;{activateTarget.nama_kelas}&rdquo;</span> akan diaktifkan kembali.
                 </p>
@@ -666,7 +680,7 @@ export default function GuruKelasPage() {
             <div className="fixed inset-0 z-[130] flex items-center justify-center bg-black/45 p-4">
               <div className="absolute inset-0" onClick={() => setDeleteTarget(null)} aria-hidden />
               <div role="dialog" aria-modal="true" className="relative z-10 w-full max-w-sm border border-gray-200 bg-white p-6 shadow-2xl">
-                <h2 className="mb-2 font-serif text-lg text-red-600">Hapus Permanen Kelas?</h2>
+                <h2 className="mb-2 font-bold text-lg text-red-600">Hapus Permanen Kelas?</h2>
                 <p className="text-sm text-gray-600">
                   Kelas <span className="font-semibold text-gray-900">&ldquo;{deleteTarget.nama_kelas}&rdquo;</span> akan dihapus permanen.
                 </p>

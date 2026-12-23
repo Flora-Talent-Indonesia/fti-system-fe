@@ -32,7 +32,11 @@ export default function LpkMitraSiswaPage() {
   const [cvQueue, setCvQueue] = useState<LpkStudentRecord[] | null>(null);
 
   useEffect(() => {
+    const timer = window.setTimeout(() => {
     setStudents(activePortalStudents(seedLpkStudentsIfEmpty()));
+  
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   const filtered = useMemo(() => {
@@ -64,7 +68,7 @@ export default function LpkMitraSiswaPage() {
               <ArrowLeft size={18} strokeWidth={1.5} />
             </Link>
             <div>
-              <h1 className="font-serif text-3xl tracking-wide text-gray-900">
+              <h1 className="font-bold text-3xl tracking-wide text-gray-900">
                 Kelola Siswa
               </h1>
               <p className="mt-1 text-[11px] font-medium uppercase tracking-widest text-gray-500">
@@ -112,8 +116,8 @@ export default function LpkMitraSiswaPage() {
               setCvQueue(list);
               toast.success(
                 list.length === 1
-                  ? `CV ${list[0].nama_lengkap} dibuka untuk disimpan sebagai PDF.`
-                  : `${list.length} CV digabung. Simpan sebagai PDF dari jendela cetak.`,
+                  ? `Menyiapkan PDF CV ${list[0].nama_lengkap}.`
+                  : `Menyiapkan unduhan ${list.length} CV.`,
               );
             }}
             onClose={() => setExportFormat(null)}

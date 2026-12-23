@@ -30,9 +30,9 @@ function buildUrl(path: string, params?: Record<string, string | number | undefi
 function handleUnauthorized(message?: string) {
   clearAuth();
   void import("@/lib/api/remote-cache").then((mod) => mod.clearRemoteCache());
-  if (typeof window === "undefined" || window.location.pathname.startsWith("/login")) return;
+  if (typeof window === "undefined" || window.location.pathname === "/") return;
   setAuthNotice(message || "Sesi login berakhir. Silakan masuk lagi.");
-  window.location.assign("/login");
+  window.location.assign("/");
 }
 
 async function request<T>(
@@ -85,6 +85,55 @@ export function toOutcome(res: ApiResult): Outcome {
 
 export function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : "Terjadi kesalahan.";
+}
+
+function fileNameFromDisposition(header: string | null, fallback: string) {
+  if (!header) return fallback;
+  const encoded = header.match(/filename\*=UTF-8''([^;]+)/i);
+  if (encoded?.[1]) {
+    try {
+      return decodeURIComponent(encoded[1]);
+    } catch {
+      return fallback;
+    }
+  }
+  const plain = header.match(/filename="([^"]+)"/i);
+  return plain?.[1] || fallback;
+}
+
+/** POST JSON lalu terima file binary, misalnya PDF atau ZIP CV. */
+export async function apiBinary(
+  path: string,
+  body: unknown,
+  fallbackName: string,
+): Promise<{ blob: Blob; fileName: string }> {
+  const token = getAuthToken();
+  const headers: Record<string, string> = {
+    Accept: "application/pdf, application/zip, application/json",
+    "Content-Type": "application/json",
+  };
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  let res: Response;
+  try {
+    res = await fetch(buildUrl(path), { method: "POST", headers, body: JSON.stringify(body) });
+  } catch {
+    throw new ApiError(0, "Server tidak bisa dihubungi. Pastikan backend berjalan.");
+  }
+
+  if (res.status === 401 && token) {
+    const json = (await res.json().catch(() => null)) as ApiResult | null;
+    handleUnauthorized(json?.message);
+    throw new ApiError(401, json?.message || "Sesi login berakhir. Silakan masuk lagi.");
+  }
+  if (!res.ok) {
+    const json = (await res.json().catch(() => null)) as ApiResult | null;
+    throw new ApiError(res.status, json?.message || "File tidak bisa dibuat.");
+  }
+  return {
+    blob: await res.blob(),
+    fileName: fileNameFromDisposition(res.headers.get("Content-Disposition"), fallbackName),
+  };
 }
 
 /** File privat butuh header Authorization, jadi diunduh sebagai blob lalu dibuka di tab baru. */

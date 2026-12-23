@@ -40,6 +40,8 @@ export type Job = {
   kyujinPdf?: string;
   /** LPK yang boleh melihat lowongan. Tidak diisi = data lama, tampil di semua LPK. Array kosong = tidak tampil. */
   visibleLpkIds?: string[];
+  /** false = deskripsi disembunyikan dari LPK mitra. Tidak diisi = tampil. */
+  descriptionVisibleToLpk?: boolean;
   /** Hasil mensetsu per id siswa: lulus atau tidak. */
   mensetsuResults?: Record<string, "lulus" | "tidak">;
 };

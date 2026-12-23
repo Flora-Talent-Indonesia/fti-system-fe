@@ -25,6 +25,7 @@ import {
   type JobSortField,
 } from "@/lib/job-utils";
 import { omitInactiveAccounts } from "@/lib/fti-student-account-storage";
+import { loadFtiDataSiswaStudents } from "@/lib/fti-data-siswa-storage";
 import { loadLpkStudents, seedLpkStudentsIfEmpty } from "@/lib/lpk-student-storage";
 import type { LpkStudentRecord } from "@/types/lpk-student";
 import YsViewAssignedModal from "./components/YsViewAssignedModal";
@@ -70,7 +71,7 @@ function refreshJobData() {
   seedLpkStudentsIfEmpty();
   return {
     jobs: loadJobs(),
-    students: omitInactiveAccounts(loadLpkStudents()),
+    students: omitInactiveAccounts([...loadLpkStudents(), ...loadFtiDataSiswaStudents()]),
   };
 }
 
@@ -94,7 +95,9 @@ export default function YsJobsPage() {
   };
 
   useEffect(() => {
-    syncData();
+    const timer = window.setTimeout(() => {
+      syncData();
+    }, 0);
     const onStorage = (e: StorageEvent) => {
       if (
         e.key === "flora_fti_jobs_v1" ||
@@ -107,6 +110,7 @@ export default function YsJobsPage() {
     window.addEventListener("storage", onStorage);
     window.addEventListener("focus", syncData);
     return () => {
+      window.clearTimeout(timer);
       window.removeEventListener("storage", onStorage);
       window.removeEventListener("focus", syncData);
     };
@@ -143,7 +147,7 @@ export default function YsJobsPage() {
               <ArrowLeft size={20} strokeWidth={1.5} />
             </Link>
             <div>
-              <h1 className="text-3xl font-serif text-gray-900 tracking-wide mb-1">ジョブ管理</h1>
+              <h1 className="text-3xl font-bold text-gray-900 tracking-wide mb-1">ジョブ管理</h1>
               <p className="text-xs font-medium text-gray-500 tracking-widest uppercase">
                 Job Management · FTI割り当てデータ
               </p>
@@ -361,7 +365,7 @@ export default function YsJobsPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
           <div className="absolute inset-0" onClick={() => setDescModal(null)} aria-hidden />
           <div className="relative z-10 max-w-lg w-full bg-white rounded-xl p-6 border border-gray-200 shadow-xl">
-            <h3 className="font-serif text-lg text-gray-900">{descModal.titleJa}</h3>
+            <h3 className="font-bold text-lg text-gray-900">{descModal.titleJa}</h3>
             <p className="text-sm text-gray-500 mt-0.5">{descModal.titleEn}</p>
             <p className="text-sm text-gray-600 whitespace-pre-wrap mt-4">{descModal.description}</p>
             <button

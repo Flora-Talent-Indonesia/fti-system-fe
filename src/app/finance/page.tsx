@@ -92,7 +92,10 @@ function Layer({
 }) {
   const [mounted, setMounted] = useState(false);
 
-  useEffect(() => setMounted(true), []);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setMounted(true), 0);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     if (!closeOnEscape) return;
@@ -116,7 +119,7 @@ function Layer({
       >
         <div className="flex shrink-0 items-center justify-between border-b border-gray-100 bg-gray-50/80 px-6 py-4">
           <div>
-            <h2 id="finance-layer-title" className="font-serif text-xl text-gray-900">
+            <h2 id="finance-layer-title" className="font-bold text-xl text-gray-900">
               {title}
             </h2>
             {subtitle ? <p className="mt-0.5 text-sm text-gray-500">{subtitle}</p> : null}
@@ -137,7 +140,11 @@ function MasterHargaLayer({ onClose, onSaved }: { onClose: () => void; onSaved: 
   const [programs, setPrograms] = useState<FinanceProgram[]>(OFFICIAL_PROGRAMS);
 
   useEffect(() => {
+    const timer = window.setTimeout(() => {
     setPrograms(loadPrograms());
+  
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   const patch = (id: string, key: "dp" | "cicilan" | "cicilanCount" | "coe" | "visa", value: number) => {
@@ -261,7 +268,11 @@ function EditPasswordLayer({ onClose }: { onClose: () => void }) {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
+    const timer = window.setTimeout(() => {
     setAccount(passwordFormAccount(loadFtiAdminAccount));
+  
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   const mismatch = confirmPassword.length > 0 && nextPassword !== confirmPassword;
@@ -639,8 +650,12 @@ export default function FinancePage() {
   };
 
   useEffect(() => {
+    const timer = window.setTimeout(() => {
     reload();
     setPrograms(loadPrograms());
+  
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   const studentById = useMemo(() => new Map(students.map((item) => [item.id, item])), [students]);
@@ -883,7 +898,7 @@ export default function FinancePage() {
               <ArrowLeft size={18} strokeWidth={1.5} />
             </Link>
             <div className="min-w-0">
-              <h1 className="truncate font-serif text-2xl tracking-wide text-gray-900">Finance Dashboard</h1>
+              <h1 className="truncate font-bold text-2xl tracking-wide text-gray-900">Finance Dashboard</h1>
               <p className="text-[10px] font-medium uppercase tracking-widest text-gray-500">Antrean siswa dan tabel pembayaran</p>
             </div>
           </div>
@@ -898,7 +913,7 @@ export default function FinancePage() {
           <section className="flex min-h-0 min-w-0 flex-col overflow-hidden border border-gray-300 bg-white shadow-sm">
             <div className="shrink-0 space-y-2 border-b border-gray-200 px-3 py-2.5">
               <div className="flex items-baseline justify-between gap-2">
-                <h2 className="font-serif text-lg text-gray-900">Siswa belum masuk</h2>
+                <h2 className="font-bold text-lg text-gray-900">Siswa belum masuk</h2>
                 <div className="flex items-center gap-2">
                   <p className="text-[10px] font-medium uppercase tracking-widest text-gray-500">{queue.length} siswa</p>
                   <button
@@ -933,7 +948,7 @@ export default function FinancePage() {
                 </select>
               </div>
             </div>
-            <div className="profil-siswa-jukyu flex min-h-0 flex-1 flex-col">
+            <div className="profil-siswa-table flex min-h-0 flex-1 flex-col">
               <div className="custom-scrollbar min-h-0 flex-1 overflow-auto">
                 <table className="admin-data-table w-full text-left text-xs whitespace-nowrap">
                   <thead className="bg-gray-100 text-[10px] font-semibold uppercase tracking-wide text-gray-700">
@@ -1043,7 +1058,7 @@ export default function FinancePage() {
                       Kembali
                     </button>
                   ) : null}
-                  <h2 className="font-serif text-lg text-gray-900">{payView === "lunas" ? "Lunas" : "Pembayaran"}</h2>
+                  <h2 className="font-bold text-lg text-gray-900">{payView === "lunas" ? "Lunas" : "Pembayaran"}</h2>
                 </div>
                 <div className="flex min-w-0 items-center gap-2">
                   <p className="truncate text-[10px] font-medium uppercase tracking-widest text-gray-500">
@@ -1101,7 +1116,7 @@ export default function FinancePage() {
                 ) : null}
               </div>
             </div>
-            <div className="profil-siswa-jukyu flex min-h-0 flex-1 flex-col">
+            <div className="profil-siswa-table flex min-h-0 flex-1 flex-col">
               <div className="custom-scrollbar min-h-0 flex-1 overflow-auto">
                 {payView === "lunas" ? (
                   <>

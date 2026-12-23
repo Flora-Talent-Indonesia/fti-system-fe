@@ -9,6 +9,8 @@ import { NashiAruDuration, NashiAruText } from "@/components/cv-form/components/
 import { CATATAN_NASHI, displayNashiAruStatus } from "@/lib/cv-catatan";
 import { FileRuleTooltip } from "@/components/cv-form/components/FileRuleTooltip";
 import StepKeluarga from "@/components/cv-form/components/StepKeluarga";
+import StepPendidikan from "@/components/cv-form/components/StepPendidikan";
+import StepPekerjaan from "@/components/cv-form/components/StepPekerjaan";
 import StepSertifikat from "@/components/cv-form/components/StepSertifikat";
 import LpkProgramFields from "@/components/lpk/LpkProgramFields";
 import SectionPanel from "@/components/lpk/SectionPanel";
@@ -27,7 +29,10 @@ import type { LpkStudentRecord } from "@/types/lpk-student";
 
 const TABS = [
   { id: "biodata", label: "Profil & Kontak", icon: "👤" },
+  { id: "tujuan", label: "Tujuan & Info Tambahan", icon: "📝" },
   { id: "keluarga", label: "Keluarga", icon: "👨‍👩‍👧" },
+  { id: "pendidikan", label: "Pendidikan", icon: "🎓" },
+  { id: "pekerjaan", label: "Pekerjaan", icon: "💼" },
   { id: "sertifikat", label: "Sertifikat", icon: "🏆" },
   { id: "dokumen", label: "Dokumen & MCU", icon: "📎" },
   { id: "program", label: "Program & Jadwal", icon: "📅" },
@@ -57,7 +62,11 @@ function selectOptions(values: readonly string[], current: string) {
 function MatchingNotes({ studentId }: { studentId: string }) {
   const [jobs, setJobs] = useState<Job[]>([]);
   useEffect(() => {
+    const timer = window.setTimeout(() => {
     setJobs(seedJobsIfEmpty().filter((job) => job.assignedStudentIds?.includes(studentId)));
+  
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [studentId]);
   if (jobs.length === 0) {
     return <p className="mt-1 text-sm text-slate-500">Belum di-assign ke job.</p>;
@@ -97,11 +106,17 @@ export default function LpkStudentEditModal({
   const [tab, setTab] = useState<TabId>("biodata");
   const [mounted, setMounted] = useState(false);
 
-  useEffect(() => setMounted(true), []);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setMounted(true), 0);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   const patch = (p: Partial<LpkStudentRecord>) => setDraft((d) => ({ ...d, ...p }));
   const cv = lpkStudentToCvData(draft);
-  const tabs = placementEditable ? TABS : TABS.filter((item) => item.id !== "pindahkan");
+  const tabs = TABS.filter((item) => {
+    if (item.id === "pindahkan" || item.id === "pendidikan" || item.id === "pekerjaan") return placementEditable;
+    return true;
+  });
 
   const buildSaved = (source: LpkStudentRecord): LpkStudentRecord => {
     const filledText = (value: unknown) => String(value ?? "").trim().length > 0;
@@ -176,7 +191,7 @@ export default function LpkStudentEditModal({
       <div className="relative z-10 w-full max-w-6xl max-h-[92vh] bg-white border border-gray-200 shadow-2xl flex flex-col overflow-hidden">
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 bg-gray-50/80 flex-shrink-0">
           <div>
-            <h2 className="text-xl font-serif text-gray-900">Edit Siswa</h2>
+            <h2 className="text-xl font-bold text-gray-900">Edit Siswa</h2>
             <p className="text-sm text-gray-500 mt-0.5">{draft.nama_lengkap || draft.no_peserta}</p>
           </div>
           <button type="button" onClick={onClose} className="p-2 text-gray-400 hover:text-gray-700">
@@ -298,6 +313,10 @@ export default function LpkStudentEditModal({
                 </div>
               </SectionPanel>
 
+            </>
+          )}
+
+          {tab === "tujuan" && (
               <SectionPanel title="履歴書 / Tujuan & Keterangan">
                 <div className="grid md:grid-cols-2 gap-4">
                   <FormField label="渡航時期 / Kapan ke luar negeri" value={draft.periode_luar_negeri ?? ""} onChange={(v) => patch({ periode_luar_negeri: v })} type="textarea" autoUppercase={false} />
@@ -344,7 +363,6 @@ export default function LpkStudentEditModal({
                   ) : null}
                 </div>
               </SectionPanel>
-            </>
           )}
 
           {tab === "keluarga" && (
@@ -358,6 +376,54 @@ export default function LpkStudentEditModal({
                       nama: k.nama_anggota,
                       umur: k.umur,
                       status_pekerjaan: k.pekerjaan,
+                    })),
+                  })
+                }
+              />
+            </SectionPanel>
+          )}
+
+          {tab === "pendidikan" && (
+            <SectionPanel title="Riwayat Pendidikan">
+              <StepPendidikan
+                items={cv.pendidikan}
+                onChange={(pendidikan) =>
+                  patch({
+                    pendidikan: pendidikan.map((item) => ({
+                      nama_sekolah: item.nama_sekolah,
+                      tingkat_pendidikan: item.tingkat_pendidikan,
+                      jurusan: item.jurusan,
+                      bulan_masuk: item.bulan_masuk,
+                      tahun_masuk: item.tahun_masuk,
+                      tanggal_masuk: item.tanggal_masuk,
+                      bulan_lulus: item.bulan_lulus,
+                      tahun_lulus: item.tahun_lulus,
+                      tanggal_lulus: item.tanggal_lulus,
+                    })),
+                  })
+                }
+              />
+            </SectionPanel>
+          )}
+
+          {tab === "pekerjaan" && (
+            <SectionPanel title="Riwayat Pekerjaan">
+              <StepPekerjaan
+                items={cv.pekerjaan}
+                onChange={(pekerjaan) =>
+                  patch({
+                    pekerjaan: pekerjaan.map((item) => ({
+                      nama_perusahaan: item.nama_perusahaan,
+                      posisi_pekerjaan: item.posisi_pekerjaan,
+                      status_pekerjaan: item.status_pekerjaan,
+                      jenis_pekerjaan: item.jenis_pekerjaan,
+                      deskripsi_pekerjaan: item.deskripsi_pekerjaan,
+                      bulan_mulai: item.bulan_mulai,
+                      tahun_mulai: item.tahun_mulai,
+                      tanggal_mulai: item.tanggal_mulai,
+                      bulan_selesai: item.bulan_selesai,
+                      tahun_selesai: item.tahun_selesai,
+                      tanggal_selesai: item.tanggal_selesai,
                     })),
                   })
                 }
@@ -444,6 +510,28 @@ export default function LpkStudentEditModal({
                     placeholder="Mengikuti program"
                     hint="Ikusei Shuro menjadi Kumiai. Tokutei Ginou menjadi TSK."
                   />
+                  <FormField
+                    label="Nama Kumiai"
+                    value={draft.nama_kumiai}
+                    onChange={(v) => patch({ nama_kumiai: v })}
+                    autoUppercase={false}
+                    placeholder="Nama kumiai"
+                  />
+                  <FormField
+                    label="TSK"
+                    value={draft.tsk ?? ""}
+                    onChange={(v) => patch({ tsk: v })}
+                    autoUppercase={false}
+                    placeholder="Nama TSK"
+                  />
+                  <FormField
+                    label="Nama Perusahaan"
+                    value={draft.nama_perusahaan}
+                    onChange={(v) => patch({ nama_perusahaan: v })}
+                    autoUppercase={false}
+                    placeholder="Nama perusahaan di Jepang"
+                    className="md:col-span-2"
+                  />
                   <div className="md:col-span-2">
                     <p className="text-sm font-medium text-slate-700">Riwayat matching</p>
                     <MatchingNotes studentId={draft.id} />
@@ -456,6 +544,8 @@ export default function LpkStudentEditModal({
                 job={draft.jenis_pekerjaan}
                 onJob={(v) => patch({ jenis_pekerjaan: v })}
                 asalLpk={draft.asal_lpk || "LPK Mitra Sukabumi"}
+                asalEditable={placementEditable}
+                onAsalLpk={(v) => patch({ asal_lpk: v })}
                 schedule={{
                   tanggal_masuk_pelatihan: draft.tanggal_masuk_pelatihan,
                   tanggal_kelulusan: draft.tanggal_kelulusan,

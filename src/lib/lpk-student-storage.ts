@@ -4,6 +4,7 @@ import { cacheGet, cacheSave } from "@/lib/api/remote-cache";
 import type { LpkStudentRecord } from "@/types/lpk-student";
 import { getDummyLpkStudents } from "@/data/dummy-lpk-students";
 import { nextFtiStudentId } from "@/lib/participant-id";
+import { syncStudentAccount } from "@/lib/student-placement-sync";
 
 const STORAGE_KEY = "flora_lpk_mitra_students_v1";
 const SEED_FLAG_KEY = "flora_lpk_mitra_seeded_v5";
@@ -46,6 +47,23 @@ export function upsertLpkStudent(student: LpkStudentRecord) {
   if (idx >= 0) list[idx] = student;
   else list.push(student);
   saveLpkStudents(list);
+  syncStudentAccount(student);
+  return list;
+}
+
+export function setLpkKelasByNumber(updates: Map<string, string>) {
+  if (updates.size === 0) return loadLpkStudents();
+  const list = loadLpkStudents();
+  let changed = false;
+  for (const student of list) {
+    const no = student.no_peserta.trim().toUpperCase();
+    if (!no || !updates.has(no)) continue;
+    const next = updates.get(no) ?? "";
+    if (student.kelas === next) continue;
+    student.kelas = next;
+    changed = true;
+  }
+  if (changed) saveLpkStudents(list);
   return list;
 }
 

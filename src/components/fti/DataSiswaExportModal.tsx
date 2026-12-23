@@ -68,11 +68,15 @@ export default function DataSiswaExportModal({
   }, [kelas, pool, sumber]);
 
   useEffect(() => {
+    const timer = window.setTimeout(() => {
     setPicked((current) => {
       const ids = new Set(rows.map((row) => row.id));
       const next = new Set([...current].filter((id) => ids.has(id)));
       return next.size === current.size ? current : next;
     });
+  
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [rows]);
 
   const listed = useMemo(() => {
@@ -132,7 +136,7 @@ export default function DataSiswaExportModal({
       <button type="button" className="absolute inset-0" aria-label="Tutup" onClick={onClose} />
       <div className="relative z-10 flex max-h-[90vh] w-full max-w-lg flex-col border border-gray-300 bg-white shadow-2xl">
         <div className="flex items-center justify-between border-b border-gray-200 bg-gray-50 px-6 py-4">
-          <h2 className="font-serif text-xl text-gray-900">Unduh Data Siswa</h2>
+          <h2 className="font-bold text-xl text-gray-900">Unduh Data Siswa</h2>
           <button type="button" onClick={onClose} className="border border-gray-300 p-2 text-gray-500 hover:text-gray-900" aria-label="Tutup">
             <X size={18} />
           </button>
@@ -250,7 +254,7 @@ export default function DataSiswaExportModal({
           )}
           <p className="border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-700">
             {targets.length} siswa akan diunduh sebagai {format === "cv" ? "CV" : "Excel"}.
-            {format === "cv" ? " CV terbuka di jendela cetak, lalu simpan sebagai PDF." : ""}
+            {format === "cv" ? " File PDF akan diunduh otomatis." : ""}
           </p>
         </div>
         <div className="flex justify-end border-t border-gray-200 px-6 py-4">

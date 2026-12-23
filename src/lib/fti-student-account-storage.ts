@@ -129,7 +129,7 @@ export function seedStudentAccountsIfEmpty(): StudentAccount[] {
   if (typeof window === "undefined") return [];
   seedKelasIfEmpty();
 
-  let list = migrateCollidingDemoAccounts(loadRaw());
+  const list = migrateCollidingDemoAccounts(loadRaw());
   const existingNames = new Set(list.map((u) => u.user_name.toUpperCase()));
   let maxId = list.reduce((max, u) => Math.max(max, u.user_id), 1000);
   let changed = false;

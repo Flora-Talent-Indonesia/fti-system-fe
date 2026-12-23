@@ -64,7 +64,7 @@ export type JobPlacement = {
   hari_libur: string;
 };
 
-/** Data siswa LPK Mitra — selaras kolom tabel profil siswa Jukyu */
+/** Data siswa LPK Mitra — selaras kolom tabel profil siswa */
 export type LpkStudentRecord = {
   id: string;
   status: LpkStudentStatus;

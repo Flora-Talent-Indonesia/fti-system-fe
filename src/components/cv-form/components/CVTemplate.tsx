@@ -14,27 +14,14 @@ import {
   isSertifikatFilled,
   pendidikanGakureki,
 } from '@/lib/cv-slots';
+import { ariNashi, jender, statusNikah } from '@/lib/cv-labels';
 
 interface Props {
   data: CVData;
   interviewNumber?: string;
 }
 
-const jender = (v: string) => {
-  const norm = (v || '').trim().toUpperCase();
-  if (norm === 'LAKI-LAKI' || norm === 'L') return '男性';
-  if (norm === 'PEREMPUAN' || norm === 'P') return '女性';
-  return '';
-};
-const statusNikah = (v: string) => ({ Lajang: '未婚', Menikah: '既婚', Cerai: '離婚' }[v] ?? '');
-const ariNashi = (v: string) => {
-  const norm = (v || '').trim().toLowerCase();
-  if (norm === 'ya' || norm === '有' || norm === 'ada') return '有';
-  if (norm === 'tidak' || norm === '無' || norm === 'tidak ada') return '無';
-  return '';
-};
-
-const RULE = '1px solid #000';
+const RULE = '1pt solid #000';
 const TEXT: React.CSSProperties = {
   fontSize: '11px',
   fontWeight: 400,
@@ -51,7 +38,6 @@ const cell = (extra?: React.CSSProperties): React.CSSProperties => ({
   borderBottom: RULE,
   padding: '5px 6px',
   verticalAlign: 'middle',
-  backgroundClip: 'padding-box',
   boxSizing: 'border-box',
   ...extra,
 });

@@ -34,7 +34,11 @@ export default function DataAlumniPage() {
   };
 
   useEffect(() => {
+    const timer = window.setTimeout(() => {
     reload();
+  
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   const alumni = useMemo(
@@ -92,7 +96,7 @@ export default function DataAlumniPage() {
               <ArrowLeft size={20} strokeWidth={1.5} />
             </Link>
             <div>
-              <h1 className="text-3xl font-serif text-gray-900 tracking-wide mb-1">
+              <h1 className="text-3xl font-bold text-gray-900 tracking-wide mb-1">
                 Data Alumni
               </h1>
               <p className="text-xs font-medium text-gray-500 tracking-widest uppercase">

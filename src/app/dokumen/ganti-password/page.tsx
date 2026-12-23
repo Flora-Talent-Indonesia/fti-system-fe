@@ -26,7 +26,11 @@ export default function DokumenChangePasswordPage() {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
+    const timer = window.setTimeout(() => {
     setAccount(passwordFormAccount(loadDemoAccount));
+  
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   const mismatch = confirmPassword.length > 0 && nextPassword !== confirmPassword;

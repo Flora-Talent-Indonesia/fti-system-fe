@@ -19,6 +19,7 @@ import {
 import { loadActiveStudents, omitInactiveAccounts } from "@/lib/fti-student-account-storage";
 import { findMitraIdentityMatch, mitraIdentityWarning } from "@/lib/mitra-identity-match";
 import { seedLpkStudentsIfEmpty, upsertLpkStudent } from "@/lib/lpk-student-storage";
+import { withAssignedClass } from "@/lib/student-placement-sync";
 import { isAlumniByEntry } from "@/lib/placement";
 import type { LpkStudentRecord } from "@/types/lpk-student";
 import type { StudentAccount } from "@/types/student-account";
@@ -53,7 +54,7 @@ export default function DataSiswaFtiPage() {
     setStudents(omitInactiveAccounts(ftiStudents.filter((student) => !isAlumniByEntry(student))));
     setMitraStudents(
       omitInactiveAccounts(
-        seedLpkStudentsIfEmpty().filter((student) => {
+        withAssignedClass(seedLpkStudentsIfEmpty()).filter((student) => {
           const known = isApiMode()
             ? Boolean(student.asal_lpk.trim()) && !/flora talent indonesia/i.test(student.asal_lpk)
             : lpkFilterOptions().some((partner) => partner.name === student.asal_lpk);
@@ -64,7 +65,11 @@ export default function DataSiswaFtiPage() {
   };
 
   useEffect(() => {
+    const timer = window.setTimeout(() => {
     reload();
+  
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   const placeUnfilledPanel = () => {
@@ -129,7 +134,8 @@ export default function DataSiswaFtiPage() {
   }, [filterKelas, searchTerm, sourceStudents, sumber]);
 
   const handleSave = (updated: LpkStudentRecord) => {
-    if (/flora talent indonesia/i.test(updated.asal_lpk || "")) {
+    const fromFti = students.some((student) => student.id === updated.id);
+    if (fromFti || /flora talent indonesia/i.test(updated.asal_lpk || "")) {
       upsertFtiDataSiswaFromLpkStudent(updated);
       const match = findMitraIdentityMatch(updated.nama_lengkap, updated.tanggal_lahir);
       if (match) toast(mitraIdentityWarning(match), { icon: "⚠️" });
@@ -154,7 +160,7 @@ export default function DataSiswaFtiPage() {
               <ArrowLeft size={20} strokeWidth={1.5} />
             </Link>
             <div>
-              <h1 className="text-3xl font-serif text-gray-900 tracking-wide mb-1">
+              <h1 className="text-3xl font-bold text-gray-900 tracking-wide mb-1">
                 Data Siswa FTI{" "}
                 <span className="text-lg text-gray-400 font-sans ml-1 tracking-normal font-normal">
                   (実習生プロフィール)
@@ -253,8 +259,8 @@ export default function DataSiswaFtiPage() {
               setCvQueue(list);
               toast.success(
                 list.length === 1
-                  ? `CV ${list[0].nama_lengkap} dibuka untuk disimpan sebagai PDF.`
-                  : `${list.length} CV digabung. Simpan sebagai PDF dari jendela cetak.`
+                  ? `Menyiapkan PDF CV ${list[0].nama_lengkap}.`
+                  : `Menyiapkan unduhan ${list.length} CV.`
               );
             }}
             onClose={() => setExportFormat(null)}

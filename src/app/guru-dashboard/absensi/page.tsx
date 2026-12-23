@@ -25,7 +25,7 @@ import {
   SESSION_WINDOW,
   formatSessionChip,
   readAttendanceStore,
-  sessionDateISO,
+  todayJakartaISO,
   writeAttendanceStore,
   type AttendanceMark,
   type AttendanceStore,
@@ -75,7 +75,7 @@ function stampSession(session: SessionRecord, index: number, marks: Record<strin
   const filled = Object.keys(marks).length > 0;
   if (!filled) return { ...session, marks, date: null, dateDismissed: false };
   if (session.dateDismissed) return { ...session, marks, date: null, dateDismissed: true };
-  return { ...session, marks, date: session.date ?? sessionDateISO(index), dateDismissed: false };
+  return { ...session, marks, date: session.date ?? todayJakartaISO(), dateDismissed: false };
 }
 
 function countMarks(session: SessionRecord, studentIds: string[]) {
@@ -114,14 +114,20 @@ export default function AbsensiPage() {
   const sessionCountRef = useRef(80);
 
   useEffect(() => {
-    setStore(readAttendanceStore());
+    const timer = window.setTimeout(() => {
+      setStore(readAttendanceStore());
+      setKelasList(loadKelasList());
+      setLpkRoster(assignedLpkGuruSiswa());
+    }, 0);
     const loadKelas = () => {
       setKelasList(loadKelasList());
       setLpkRoster(assignedLpkGuruSiswa());
     };
-    loadKelas();
     window.addEventListener("focus", loadKelas);
-    return () => window.removeEventListener("focus", loadKelas);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("focus", loadKelas);
+    };
   }, []);
 
   useEffect(() => {
@@ -177,13 +183,15 @@ export default function AbsensiPage() {
     }
     const nama = filterKelas.startsWith("nama:") ? filterKelas.slice(5) : "Semua";
     return meetingCountForTrack(kelasList, jalur, filterPusat, nama);
-  }, [track, store?.counts.driver, trackInfo.defaultSessions, kelasList, filterPusat, filterKelas]);
+  }, [track, store?.counts, trackInfo.defaultSessions, kelasList, filterPusat, filterKelas]);
   const sessionPageCount = Math.max(1, Math.ceil(sessionCount / SESSION_WINDOW));
   const windowStart = Math.min(sessionPage, sessionPageCount - 1) * SESSION_WINDOW;
   const windowEnd = Math.min(sessionCount, windowStart + SESSION_WINDOW);
   const visibleSessionIndexes = Array.from({ length: Math.max(0, windowEnd - windowStart) }, (_, offset) => windowStart + offset);
-  sessionPageRef.current = windowStart / SESSION_WINDOW;
-  sessionCountRef.current = sessionCount;
+  useEffect(() => {
+    sessionPageRef.current = windowStart / SESSION_WINDOW;
+    sessionCountRef.current = sessionCount;
+  }, [windowStart, sessionCount]);
   const selectedSession = selected !== null ? sessions[selected] : undefined;
   const visibleIds = useMemo(() => students.map((student) => student.id), [students]);
 
@@ -243,6 +251,7 @@ export default function AbsensiPage() {
   };
 
   useEffect(() => {
+    const timer = window.setTimeout(() => {
     if (!store) return;
     if ((store.tracks[track]?.length ?? 0) >= sessionCount) return;
     setStore((prev) => {
@@ -260,6 +269,9 @@ export default function AbsensiPage() {
         },
       };
     });
+  
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [store, track, sessionCount]);
 
   const openPicker = (index: number, studentId: string, studentName: string, anchor: HTMLElement) => {
@@ -336,7 +348,7 @@ export default function AbsensiPage() {
             >
               <ArrowLeft size={20} strokeWidth={1.5} />
             </Link>
-            <h1 className="flex min-w-0 items-center gap-2 font-serif text-3xl tracking-wide text-gray-900">
+            <h1 className="flex min-w-0 items-center gap-2 font-bold text-3xl tracking-wide text-gray-900">
               <ClipboardCheck className="shrink-0 text-primary-pink" size={26} strokeWidth={1.5} />
               <span className="truncate">
                 Absensi{" "}
@@ -376,7 +388,7 @@ export default function AbsensiPage() {
           </div>
         </header>
 
-        <section className="profil-siswa-jukyu relative z-10 flex min-h-0 w-full max-h-full flex-col border border-gray-300 bg-white shadow-sm">
+        <section className="profil-siswa-table relative z-10 flex min-h-0 w-full max-h-full flex-col border border-gray-300 bg-white shadow-sm">
           <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-4 py-2.5">
             <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-gray-600">
               <span className="font-semibold text-gray-800">

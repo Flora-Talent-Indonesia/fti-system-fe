@@ -3,11 +3,12 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { FileText, UserRound, ArrowLeft } from "lucide-react";
+import { FileText, LogOut, Settings, Target, UserRound } from "lucide-react";
 import LpkHubCard from "@/components/lpk/LpkHubCard";
+import { LogoutLink } from "@/components/LogoutLink";
 import { useLiveClock } from "@/hooks/use-live-clock";
 import { formatJapaneseDateTime } from "@/lib/format-japanese-datetime";
-import { getDaftarPribadiDisplayName, hasDaftarPribadiCv } from "@/lib/daftar-pribadi-storage";
+import { getDaftarPribadiDisplayName, isDaftarPribadiCvFilled } from "@/lib/daftar-pribadi-storage";
 
 export default function DaftarPribadiPage() {
   const now = useLiveClock();
@@ -15,38 +16,34 @@ export default function DaftarPribadiPage() {
   const [hasCv, setHasCv] = useState(false);
 
   useEffect(() => {
+    const timer = window.setTimeout(() => {
     setUserLabel(getDaftarPribadiDisplayName());
-    setHasCv(hasDaftarPribadiCv());
+    setHasCv(isDaftarPribadiCvFilled());
+  
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   return (
-    <main className="min-h-screen bg-[#fdf8fa] font-sans text-matte-black p-6 md:p-12 relative overflow-hidden">
-      <div className="fixed inset-0 z-0 opacity-[0.04] pointer-events-none fti-pattern" />
+    <main className="relative min-h-screen overflow-hidden bg-[#fdf8fa] p-6 font-sans text-matte-black md:p-12">
+      <div className="fti-pattern pointer-events-none fixed inset-0 z-0 opacity-[0.04]" />
 
-      <div className="relative z-10 max-w-6xl mx-auto">
-        <header className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between pb-8 border-b border-[#e5e7eb]">
+      <div className="relative z-10 mx-auto max-w-6xl">
+        <header className="flex flex-col gap-6 border-b border-[#e5e7eb] pb-8 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0 flex-1">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-text-gray hover:text-primary-pink transition-colors mb-6"
-            >
-              <ArrowLeft size={14} />
-              Portal utama
-            </Link>
-
             <div className="flex items-start gap-4">
-              <div className="w-14 h-14 shrink-0 border border-primary-pink/25 flex items-center justify-center bg-white p-2">
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center border border-primary-pink/25 bg-white p-2">
                 <Image
                   src="/logo/logo-fti.png"
                   alt="FTI"
                   width={48}
                   height={48}
                   unoptimized
-                  className="object-contain w-full h-full"
+                  className="h-full w-full object-contain"
                 />
               </div>
               <div>
-                <h1 className="font-[family-name:var(--font-montserrat)] text-2xl md:text-3xl font-bold text-matte-black tracking-wide uppercase">
+                <h1 className="font-[family-name:var(--font-montserrat)] text-2xl font-bold uppercase tracking-wide text-matte-black md:text-3xl">
                   Daftar Pribadi
                 </h1>
                 <p className="mt-2 text-sm text-text-gray">
@@ -59,29 +56,45 @@ export default function DaftarPribadiPage() {
               <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-text-gray">
                 Tanggal & waktu (WIB)
               </p>
-              <p className="text-sm text-matte-black font-medium">
+              <p className="text-sm font-medium text-matte-black">
                 {now ? formatJapaneseDateTime(now) : "—"}
               </p>
             </div>
           </div>
+
+          <div className="flex shrink-0 items-center gap-2 self-start">
+            <Link
+              href="/daftar-pribadi/ganti-password"
+              className="inline-flex items-center gap-2 rounded-md border border-gray-200 bg-white px-3 py-2 text-xs font-medium uppercase tracking-wide text-gray-600 transition-colors hover:border-primary-pink/40 hover:bg-primary-pink-light"
+              title="Ganti password"
+            >
+              <Settings size={15} strokeWidth={1.5} />
+              Ganti Password
+            </Link>
+            <LogoutLink
+              href="/"
+              className="inline-flex items-center gap-2 rounded-md border border-gray-200 bg-white px-3 py-2 text-xs font-medium uppercase tracking-wide text-gray-600 transition-colors hover:border-red-800 hover:bg-red-800 hover:text-white"
+            >
+              <LogOut size={15} />
+              Keluar
+            </LogoutLink>
+          </div>
         </header>
 
         {!hasCv ? (
-          <div className="mt-8 mb-2 flex items-start gap-3 bg-primary-pink-light border border-primary-pink/25 px-4 py-3 text-sm text-[#be185d]">
+          <div className="mb-2 mt-8 flex items-start gap-3 border border-primary-pink/25 bg-primary-pink-light px-4 py-3 text-sm text-[#be185d]">
             <span className="font-semibold">Belum ada CV:</span>
-            <span>
-              Lengkapi form CV terlebih dahulu agar profil Anda dapat ditampilkan.
-            </span>
+            <span>Lengkapi form CV terlebih dahulu agar profil Anda dapat ditampilkan.</span>
           </div>
         ) : null}
 
-        <div className="mt-8 md:mt-12 grid grid-cols-1 sm:grid-cols-2 gap-6 md:gap-8 max-w-3xl">
+        <div className="mt-8 grid max-w-6xl grid-cols-1 gap-6 md:mt-12 md:grid-cols-3 md:gap-8">
           <LpkHubCard
             href="/daftar-pribadi/cv-form"
             icon={FileText}
             title="CV"
-            titleJa="履歴書フォーム"
-            cta="Isi / Edit CV"
+            titleJa="履歴書"
+            cta={hasCv ? "Lihat CV" : "Isi CV"}
           />
           <LpkHubCard
             href="/daftar-pribadi/profil"
@@ -89,6 +102,13 @@ export default function DaftarPribadiPage() {
             title="Profil"
             titleJa="プロフィール"
             cta="Lihat profil"
+          />
+          <LpkHubCard
+            href="/daftar-pribadi/tujuan"
+            icon={Target}
+            title="Tujuan ke Jepang"
+            titleJa="日本での目標"
+            cta="Edit tujuan dan info tambahan"
           />
         </div>
       </div>

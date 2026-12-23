@@ -33,7 +33,7 @@ export function CenteredPortal({
                 {eyebrow ? (
                   <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary-pink">{eyebrow}</p>
                 ) : null}
-                <h1 className={`font-serif text-2xl tracking-wide text-gray-900 md:text-3xl ${eyebrow ? "mt-2" : ""}`}>
+                <h1 className={`font-bold text-2xl tracking-wide text-gray-900 md:text-3xl ${eyebrow ? "mt-2" : ""}`}>
                   {title}
                 </h1>
                 {description ? <p className="mt-2 max-w-2xl text-sm text-gray-500">{description}</p> : null}

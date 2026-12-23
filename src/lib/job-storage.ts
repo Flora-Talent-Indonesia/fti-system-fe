@@ -206,7 +206,7 @@ export function seedJobsIfEmpty(): Job[] {
 }
 
 export function upsertJob(job: Job): Job[] {
-  const list = loadJobs();
+  const list = [...loadJobs()];
   const idx = list.findIndex((j) => j.id === job.id);
   if (idx >= 0) list[idx] = job;
   else list.unshift(job);
@@ -218,6 +218,10 @@ export function deleteJob(id: string): Job[] {
   const list = loadJobs().filter((j) => j.id !== id);
   saveJobs(list);
   return list;
+}
+
+export function jobDescriptionVisibleToLpk(job: Job): boolean {
+  return job.descriptionVisibleToLpk !== false;
 }
 
 export function nextJobId(): string {

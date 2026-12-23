@@ -149,4 +149,6 @@ export interface CVData {
   catatan: CatatanCv;
   /** Program yang diikuti siswa: "tg" (Tokutei Ginou) | "ikusei" (Ikusei Shuro). */
   program: string;
+  /** CV sudah disimpan siswa. Setelah ini form tidak dibuka lagi. */
+  submitted?: boolean;
 }

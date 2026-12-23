@@ -136,11 +136,10 @@ export default function AttendanceDial({
     return sectorFromPoint(svg, clientX, clientY, weightsRef.current);
   };
 
-  let cursor = 0;
   const slices = weights.map((weight, index) => {
+    const cursor = weights.slice(0, index).reduce((sum, item) => sum + item, 0);
     const start = cursor * 360;
     const end = (cursor + weight) * 360;
-    cursor += weight;
     const mid = ((start + end) / 2 - 90) * (Math.PI / 180);
     return {
       index,

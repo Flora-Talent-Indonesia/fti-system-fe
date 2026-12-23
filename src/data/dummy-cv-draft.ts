@@ -192,7 +192,7 @@ export function createDummyCvDraft(noPeserta: string): CVData {
         id: "sertifikat-slot-3",
         nama_sertifikat: "SIM A",
         status_kelulusan: "合格",
-        keterangan_skor: "",
+        keterangan_skor: "A",
         tanggal_diperoleh: "",
         bulan_diperoleh: "3",
         tahun_diperoleh: "2022",
@@ -251,7 +251,7 @@ export function createDummyCvDraft(noPeserta: string): CVData {
       sisa_bulan: "",
       tujuan_ke_jepang:
         "自動車と製造の経験を活かして、日本の工場で長く働き、技能を高めたいです。",
-      komentar_pewawancara: "",
+      komentar_pewawancara: "日本語での受け答えが落ち着いており、製造現場での経験を具体的に説明できる。",
       keterangan_medis_status: "なし",
       keterangan_medis: "",
     },

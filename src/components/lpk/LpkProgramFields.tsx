@@ -16,6 +16,8 @@ type Props = {
   job: string;
   onJob: (value: string) => void;
   asalLpk: string;
+  onAsalLpk?: (value: string) => void;
+  asalEditable?: boolean;
   /** Tanggal pelatihan hanya diubah FTI. Kosongkan di form tambah siswa. */
   schedule?: Schedule;
   onSchedule?: (patch: Partial<Schedule>) => void;
@@ -28,6 +30,8 @@ export default function LpkProgramFields({
   job,
   onJob,
   asalLpk,
+  onAsalLpk,
+  asalEditable = false,
   schedule,
   onSchedule,
   scheduleEditable = false,
@@ -49,9 +53,9 @@ export default function LpkProgramFields({
         <FormField
           label="Asal LPK"
           value={asalLpk}
-          onChange={() => {}}
-          readOnly
-          hint="Terisi otomatis dari akun LPK"
+          onChange={(value) => onAsalLpk?.(value)}
+          readOnly={!asalEditable}
+          hint={asalEditable ? undefined : "Terisi otomatis dari akun LPK"}
         />
         <FormField
           label="Job"

@@ -153,20 +153,36 @@ export default function StudentAccountManagementPage() {
   }, []);
 
   useEffect(() => {
+    const timer = window.setTimeout(() => {
     if (!isCreateClassOpen) return;
     void fetchKelas();
+  
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [isCreateClassOpen, fetchKelas]);
 
   useEffect(() => {
+    const timer = window.setTimeout(() => {
     setMounted(true);
+  
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   useEffect(() => {
+    const timer = window.setTimeout(() => {
     void fetchStudents();
+  
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [fetchStudents]);
 
   useEffect(() => {
+    const timer = window.setTimeout(() => {
     void fetchKelas();
+  
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [fetchKelas]);
 
   const kelasSet = useMemo(() => {
@@ -217,7 +233,11 @@ export default function StudentAccountManagementPage() {
   } = useTablePagination(filtered, { defaultPageSize: 10 });
 
   useEffect(() => {
+    const timer = window.setTimeout(() => {
     setSelectedUserIds([]);
+  
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [filtered]);
 
   // Ambil hanya kelas aktif dari kelasList (hasil endpoint GET /kelas/list)
@@ -654,7 +674,7 @@ export default function StudentAccountManagementPage() {
           <div>
             <div className="flex items-center gap-3">
               <UserCog className="text-primary-pink" size={28} strokeWidth={1.5} />
-              <h1 className="text-3xl font-serif text-gray-900 tracking-wide mb-1">
+              <h1 className="text-3xl font-bold text-gray-900 tracking-wide mb-1">
                 Student account management{' '}
                 <span className="text-lg text-gray-400 font-sans ml-2 tracking-normal font-normal">
                   (アカウント管理)
@@ -951,7 +971,7 @@ export default function StudentAccountManagementPage() {
               aria-labelledby="pwd-modal-title"
               className="relative z-10 w-full max-w-md bg-white border border-gray-200 shadow-2xl p-6"
             >
-              <h2 id="pwd-modal-title" className="text-lg font-serif text-gray-900 mb-1">
+              <h2 id="pwd-modal-title" className="text-lg font-bold text-gray-900 mb-1">
                 Ubah password siswa
               </h2>
               <p className="text-xs text-gray-500 mb-6">
@@ -1040,7 +1060,7 @@ export default function StudentAccountManagementPage() {
               aria-labelledby="name-modal-title"
               className="relative z-10 w-full max-w-md bg-white border border-gray-200 shadow-2xl p-6"
             >
-              <h2 id="name-modal-title" className="text-lg font-serif text-gray-900 mb-1">
+              <h2 id="name-modal-title" className="text-lg font-bold text-gray-900 mb-1">
                 Ubah nama siswa
               </h2>
               <p className="text-xs text-gray-500 mb-6">
@@ -1089,7 +1109,7 @@ export default function StudentAccountManagementPage() {
               aria-modal="true"
               className="relative z-10 w-full max-w-md bg-white border border-gray-200 shadow-2xl p-6"
             >
-              <h2 className="text-lg font-serif text-gray-900 mb-2">Nonaktifkan akun siswa?</h2>
+              <h2 className="text-lg font-bold text-gray-900 mb-2">Nonaktifkan akun siswa?</h2>
               <p className="text-sm text-gray-600 leading-relaxed">
                 Akun <span className="font-mono font-medium">{deactivateUser.user_name}</span> ({deactivateUser.name})
                 akan dinonaktifkan dan disembunyikan dari daftar data. Datanya tetap tersimpan
@@ -1127,7 +1147,7 @@ export default function StudentAccountManagementPage() {
               aria-modal="true"
               className="relative z-10 w-full max-w-md bg-white border border-red-200 shadow-2xl p-6"
             >
-              <h2 className="text-lg font-serif text-gray-900 mb-2">Hapus Permanen Akun Siswa?</h2>
+              <h2 className="text-lg font-bold text-gray-900 mb-2">Hapus Permanen Akun Siswa?</h2>
               <p className="text-sm text-gray-600 leading-relaxed mb-2">
                 Anda akan menghapus akun <span className="font-mono font-medium">{hardDeleteUser.user_name}</span> ({hardDeleteUser.name}) secara <span className="font-bold text-red-600">permanen</span>.
               </p>
@@ -1168,7 +1188,7 @@ export default function StudentAccountManagementPage() {
               aria-labelledby="class-modal-title"
               className="relative z-10 w-full max-w-md bg-white border border-gray-200 shadow-2xl p-6"
             >
-              <h2 id="class-modal-title" className="text-lg font-serif text-gray-900 mb-1">
+              <h2 id="class-modal-title" className="text-lg font-bold text-gray-900 mb-1">
                 Assign Kelas Siswa
               </h2>
               <p className="text-xs text-gray-500 mb-6">
@@ -1241,7 +1261,7 @@ export default function StudentAccountManagementPage() {
             >
               {/* Header + Form */}
               <div className="p-6 border-b border-gray-100">
-                <h2 className="text-lg font-serif text-gray-900 mb-1">Buat Kelas Baru</h2>
+                <h2 className="text-lg font-bold text-gray-900 mb-1">Buat Kelas Baru</h2>
                 <p className="text-xs text-gray-500 mb-5">
                   Tentukan TC, nama kelas, dan penilaian. Magang, Flora Ikusei, dan Reguler punya jumlah pertemuan.
                 </p>
@@ -1496,7 +1516,7 @@ export default function StudentAccountManagementPage() {
             <div className="absolute inset-0" onClick={closeKelasEditor} aria-hidden />
             <div role="dialog" aria-modal="true" className="relative z-10 flex max-h-[90vh] w-full max-w-4xl flex-col bg-white border border-gray-200 shadow-2xl">
               <div className="shrink-0 border-b border-gray-100 p-5">
-                <h2 className="text-lg font-serif text-gray-900">Edit Kelas</h2>
+                <h2 className="text-lg font-bold text-gray-900">Edit Kelas</h2>
                 <p className="mt-1 text-xs text-gray-500">
                   Ubah data kelas, keluarkan siswa yang ada, atau tambahkan siswa ke kelas ini.
                 </p>
@@ -1669,7 +1689,7 @@ export default function StudentAccountManagementPage() {
           <div className="fixed inset-0 z-[130] bg-black/45 flex items-center justify-center p-4">
             <div className="absolute inset-0" onClick={() => setDeactivateKelas(null)} aria-hidden />
             <div role="dialog" aria-modal="true" className="relative z-10 w-full max-w-sm bg-white border border-gray-200 shadow-2xl p-6">
-              <h2 className="text-lg font-serif text-gray-900 mb-2">Nonaktifkan kelas?</h2>
+              <h2 className="text-lg font-bold text-gray-900 mb-2">Nonaktifkan kelas?</h2>
               <p className="text-sm text-gray-600 leading-relaxed">
                 Kelas <span className="font-semibold text-gray-900">&ldquo;{deactivateKelas.nama_kelas}&rdquo;</span> akan dinonaktifkan.
                 Siswa yang sudah ter-assign ke kelas ini tidak akan terpengaruh, namun kelas tidak dapat dipilih untuk assignment baru.
@@ -1722,7 +1742,7 @@ export default function StudentAccountManagementPage() {
           <div className="fixed inset-0 z-[130] bg-black/45 flex items-center justify-center p-4">
             <div className="absolute inset-0" onClick={() => setActivateKelasRow(null)} aria-hidden />
             <div role="dialog" aria-modal="true" className="relative z-10 w-full max-w-sm bg-white border border-gray-200 shadow-2xl p-6">
-              <h2 className="text-lg font-serif text-gray-900 mb-2">Aktifkan kelas?</h2>
+              <h2 className="text-lg font-bold text-gray-900 mb-2">Aktifkan kelas?</h2>
               <p className="text-sm text-gray-600 leading-relaxed">
                 Kelas <span className="font-semibold text-gray-900">&ldquo;{activateKelasRow.nama_kelas}&rdquo;</span> akan diaktifkan kembali
                 dan dapat dipilih untuk assignment siswa.
@@ -1775,7 +1795,7 @@ export default function StudentAccountManagementPage() {
           <div className="fixed inset-0 z-[130] bg-black/45 flex items-center justify-center p-4">
             <div className="absolute inset-0" onClick={() => setHardDeleteKelasRow(null)} aria-hidden />
             <div role="dialog" aria-modal="true" className="relative z-10 w-full max-w-sm bg-white border border-gray-200 shadow-2xl p-6">
-              <h2 className="text-lg font-serif text-red-600 mb-2">Hapus Permanen Kelas?</h2>
+              <h2 className="text-lg font-bold text-red-600 mb-2">Hapus Permanen Kelas?</h2>
               <p className="text-sm text-gray-600 leading-relaxed">
                 Kelas <span className="font-semibold text-gray-900">&ldquo;{hardDeleteKelasRow.nama_kelas}&rdquo;</span> akan dihapus permanen dari database.
                 Tindakan ini tidak dapat dibatalkan.
@@ -1827,7 +1847,7 @@ export default function StudentAccountManagementPage() {
           <div className="fixed inset-0 z-[120] bg-black/45 flex items-center justify-center p-4">
             <div className="absolute inset-0" onClick={() => setIsBulkClassOpen(false)} aria-hidden />
             <div role="dialog" aria-modal="true" className="relative z-10 w-full max-w-md bg-white border border-gray-200 shadow-2xl p-6">
-              <h2 className="text-lg font-serif text-gray-900 mb-1">Assign Kelas ({selectedUserIds.length} Siswa)</h2>
+              <h2 className="text-lg font-bold text-gray-900 mb-1">Assign Kelas ({selectedUserIds.length} Siswa)</h2>
               <p className="text-xs text-gray-500 mb-6">Pilih kelas untuk ditugaskan secara massal.</p>
               <label className="block">
                 <span className="text-xs font-semibold text-gray-600 uppercase tracking-wide">Pilih Kelas</span>
@@ -1872,7 +1892,7 @@ export default function StudentAccountManagementPage() {
           <div className="fixed inset-0 z-[120] bg-black/45 flex items-center justify-center p-4">
             <div className="absolute inset-0" onClick={() => setIsBulkDeactivateOpen(false)} aria-hidden />
             <div role="dialog" aria-modal="true" className="relative z-10 w-full max-w-md bg-white border border-gray-200 shadow-2xl p-6">
-              <h2 className="text-lg font-serif text-gray-900 mb-2">Nonaktifkan {selectedUserIds.length} Siswa?</h2>
+              <h2 className="text-lg font-bold text-gray-900 mb-2">Nonaktifkan {selectedUserIds.length} Siswa?</h2>
               <p className="text-sm text-gray-600 leading-relaxed">
                 Siswa yang terpilih tidak akan dapat login kembali hingga akun diaktifkan. Anda yakin ingin melanjutkan tindakan massal ini?
               </p>
@@ -1893,7 +1913,7 @@ export default function StudentAccountManagementPage() {
           <div className="fixed inset-0 z-[120] bg-black/45 flex items-center justify-center p-4">
             <div className="absolute inset-0" onClick={() => setActivateUser(null)} aria-hidden />
             <div role="dialog" aria-modal="true" className="relative z-10 w-full max-w-md bg-white border border-gray-200 shadow-2xl p-6">
-              <h2 className="text-lg font-serif text-gray-900 mb-2">Aktifkan akun siswa?</h2>
+              <h2 className="text-lg font-bold text-gray-900 mb-2">Aktifkan akun siswa?</h2>
               <p className="text-sm text-gray-600 leading-relaxed">
                 Akun <span className="font-mono font-medium">{activateUser.user_name}</span> ({activateUser.name})
                 akan diaktifkan kembali dan siswa dapat login seperti biasa.
@@ -1915,7 +1935,7 @@ export default function StudentAccountManagementPage() {
           <div className="fixed inset-0 z-[120] bg-black/45 flex items-center justify-center p-4">
             <div className="absolute inset-0" onClick={() => setIsBulkActivateOpen(false)} aria-hidden />
             <div role="dialog" aria-modal="true" className="relative z-10 w-full max-w-md bg-white border border-gray-200 shadow-2xl p-6">
-              <h2 className="text-lg font-serif text-gray-900 mb-2">Aktifkan {selectedUserIds.length} Siswa?</h2>
+              <h2 className="text-lg font-bold text-gray-900 mb-2">Aktifkan {selectedUserIds.length} Siswa?</h2>
               <p className="text-sm text-gray-600 leading-relaxed">
                 Siswa yang terpilih akan diaktifkan secara massal. Anda yakin ingin melanjutkan tindakan ini?
               </p>

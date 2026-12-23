@@ -10,11 +10,15 @@ export function StaffGate({ path, children }: { path: StaffPortal; children: Rea
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
+    const timer = window.setTimeout(() => {
     if (!staffPortalUnlocked(path)) {
-      router.replace("/login");
+      router.replace("/");
       return;
     }
     setReady(true);
+  
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [path, router]);
 
   if (!ready) return <PageLoading />;

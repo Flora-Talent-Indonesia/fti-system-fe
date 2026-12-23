@@ -22,6 +22,7 @@ export function mergeCvData(partial: Partial<CVData> | null | undefined): CVData
     keluarga: partial.keluarga ?? defaultCVData.keluarga,
     catatan: { ...defaultCVData.catatan, ...partial.catatan },
     program: partial.program ?? defaultCVData.program,
+    submitted: partial.submitted === true,
   };
 }
 
@@ -53,6 +54,13 @@ export function hasDaftarPribadiCv(): boolean {
   if (isApiMode()) return cacheGet("cv") != null;
   if (typeof window === "undefined") return false;
   return Boolean(localStorage.getItem(CV_KEY));
+}
+
+/** CV sudah diisi: ada nama dan program, atau sudah ditandai tersimpan. Draft kosong masih boleh dilanjutkan. */
+export function isDaftarPribadiCvFilled(cv: CVData | null = loadDaftarPribadiCv()): boolean {
+  if (!cv) return false;
+  if (cv.submitted) return true;
+  return Boolean(cv.informasi_dasar.nama_lengkap.trim() && cv.program.trim());
 }
 
 export function getDaftarPribadiDisplayName(): string {

@@ -18,9 +18,6 @@ export function LoginForm() {
   const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
-    if (window.location.pathname === "/login" && window.location.search) {
-      router.replace("/login");
-    }
     const notice = takeAuthNotice();
     if (notice) toast.error(notice);
   }, [router]);
@@ -34,7 +31,7 @@ export function LoginForm() {
       return;
     }
     toast.success(`Selamat datang, ${result.user.name}`);
-    router.replace(homePathFor(result.user));
+    window.location.replace(homePathFor(result.user));
   };
 
   const handleLogin = async () => {

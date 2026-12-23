@@ -37,7 +37,7 @@ export function YsPageHeader({
           <ArrowLeft size={20} strokeWidth={1.5} />
         </Link>
         <div>
-          <h1 className="text-2xl md:text-3xl font-serif text-gray-900 tracking-wide">{titleJa}</h1>
+          <h1 className="text-2xl md:text-3xl font-bold text-gray-900 tracking-wide">{titleJa}</h1>
           <p className="text-xs font-medium text-gray-500 tracking-widest uppercase mt-1">{titleEn}</p>
           {subtitleJa && (
             <p className="mt-2 text-sm text-gray-700 leading-relaxed max-w-2xl">{subtitleJa}</p>

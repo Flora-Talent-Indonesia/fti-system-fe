@@ -223,7 +223,7 @@ export default function AccountManagementPage() {
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <KeyRound className="shrink-0 text-primary-pink" size={20} strokeWidth={1.5} />
-              <h1 className="font-serif text-2xl leading-none tracking-wide text-gray-900">Account Management</h1>
+              <h1 className="font-bold text-2xl leading-none tracking-wide text-gray-900">Account Management</h1>
             </div>
             <p className="mt-1 text-[10px] font-medium uppercase tracking-widest text-gray-500">
               Superadmin mengatur akun dan portal yang boleh dibuka
@@ -234,7 +234,7 @@ export default function AccountManagementPage() {
         <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-12">
           <div className="flex min-h-0 flex-col lg:col-span-4">
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-gray-200/60 bg-white p-3 shadow-sm">
-              <h2 className="mb-1 flex shrink-0 items-center gap-2 font-serif text-base text-gray-900">
+              <h2 className="mb-1 flex shrink-0 items-center gap-2 font-bold text-base text-gray-900">
                 <span className="h-1.5 w-1.5 rounded-full bg-primary-pink" />
                 Buat akun
               </h2>
@@ -568,7 +568,7 @@ function EditAccessModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
       <form onSubmit={save} className="w-full max-w-md border border-gray-200 bg-white p-6 shadow-xl">
-        <h2 className="font-serif text-xl text-gray-900">Ubah akses</h2>
+        <h2 className="font-bold text-xl text-gray-900">Ubah akses</h2>
         <p className="mt-1 text-xs text-gray-500">{account.userName}</p>
         <div className="mt-5 space-y-4">
           <label className="block">
@@ -651,7 +651,7 @@ function PasswordModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
       <form onSubmit={save} className="w-full max-w-md border border-gray-200 bg-white p-6 shadow-xl">
-        <h2 className="font-serif text-xl text-gray-900">Ubah password</h2>
+        <h2 className="font-bold text-xl text-gray-900">Ubah password</h2>
         <p className="mt-1 font-mono text-xs text-[#be185d]">{account.userName}</p>
         <div className="mt-5 space-y-4">
           <label className="block">

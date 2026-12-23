@@ -24,7 +24,11 @@ export default function ChangePasswordPage() {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
+    const timer = window.setTimeout(() => {
     setAccount(passwordFormAccount(loadFtiAdminAccount));
+  
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   const mismatch = confirmPassword.length > 0 && nextPassword !== confirmPassword;

@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useEffect, useMemo, useState } from "react";
+import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, CheckSquare, Download, Trash2 } from "lucide-react";
 import { toast } from "react-hot-toast";
@@ -38,15 +38,19 @@ export default function FtiLpkStudentsPage({ params }: PageProps) {
   const [confirmBulk, setConfirmBulk] = useState(false);
 
   useEffect(() => {
+    const timer = window.setTimeout(() => {
     const partner = getLpkPartnerById(lpkId);
     const account = seedLpkAccountsIfEmpty().find((item) => item.id === lpkId);
-    const name = partner?.name || account?.name || "";
+    const name = account?.name || partner?.name || "";
     setLpkName(name);
     setLpkCode(account?.code || "");
     if (name) setStudents(activeLpkStudents(seedLpkStudentsIfEmpty(), name));
     setSelecting(false);
     setSelectedIds(new Set());
     setReady(true);
+  
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [lpkId]);
 
   const reload = (all: LpkStudentRecord[]) => {
@@ -98,7 +102,7 @@ export default function FtiLpkStudentsPage({ params }: PageProps) {
     toast.success(`${ids.length} siswa dihapus.`);
   };
 
-  const filtered = useMemo(() => {
+  const filtered = (() => {
     if (!search.trim()) return students;
     const q = search.toLowerCase().trim();
     return students.filter(
@@ -106,7 +110,7 @@ export default function FtiLpkStudentsPage({ params }: PageProps) {
         s.nama_lengkap.toLowerCase().includes(q) ||
         s.no_peserta.toLowerCase().includes(q)
     );
-  }, [students, search]);
+  })();
 
   if (!ready) return null;
 
@@ -139,7 +143,7 @@ export default function FtiLpkStudentsPage({ params }: PageProps) {
               <ArrowLeft size={18} strokeWidth={1.5} />
             </Link>
             <div className="min-w-0">
-              <h1 className="font-serif text-3xl tracking-wide text-gray-900">
+              <h1 className="font-bold text-3xl tracking-wide text-gray-900">
                 Kelola Siswa
               </h1>
               <p className="mt-1 text-[11px] font-medium uppercase tracking-widest text-gray-500">
@@ -217,8 +221,8 @@ export default function FtiLpkStudentsPage({ params }: PageProps) {
               setCvQueue(list);
               toast.success(
                 list.length === 1
-                  ? `CV ${list[0].nama_lengkap} dibuka untuk disimpan sebagai PDF.`
-                  : `${list.length} CV digabung. Simpan sebagai PDF dari jendela cetak.`
+                  ? `Menyiapkan PDF CV ${list[0].nama_lengkap}.`
+                  : `Menyiapkan unduhan ${list.length} CV.`
               );
             }}
             onClose={() => setExportFormat(null)}
@@ -228,7 +232,7 @@ export default function FtiLpkStudentsPage({ params }: PageProps) {
         {confirmBulk && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
             <div className="w-full max-w-md border border-gray-200 bg-white p-6 shadow-2xl">
-              <h2 className="mb-2 font-serif text-lg text-gray-900">Hapus siswa terpilih?</h2>
+              <h2 className="mb-2 font-bold text-lg text-gray-900">Hapus siswa terpilih?</h2>
               <p className="mb-3 text-sm text-gray-600">{selectedIds.size} siswa akan dihapus dari {lpkName}.</p>
               <ul className="mb-6 max-h-40 overflow-auto border border-gray-200 text-sm">
                 {students

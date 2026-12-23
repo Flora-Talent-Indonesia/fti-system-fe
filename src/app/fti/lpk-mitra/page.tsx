@@ -49,7 +49,11 @@ export default function FtiLpkListPage() {
   }, [reloadKey]);
 
   useEffect(() => {
+    const timer = window.setTimeout(() => {
     setJobs(seedJobsIfEmpty());
+  
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   const visible = useMemo(() => {
@@ -101,7 +105,7 @@ export default function FtiLpkListPage() {
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <Building2 className="text-primary-pink mb-3" size={20} />
-                    <h2 className="font-serif text-lg">{account.name}</h2>
+                    <h2 className="font-bold text-lg">{account.name}</h2>
                     <p className="mt-1 text-sm font-semibold tracking-wide text-primary-pink">{account.code}</p>
                     <p className="text-sm text-gray-500">{account.kota}</p>
                   </div>
@@ -187,7 +191,7 @@ function MouDialog({
           if (!result.ok) setSaving(false);
         }}
       >
-        <h2 className="font-serif text-xl">Update MOU</h2>
+        <h2 className="font-bold text-xl">Update MOU</h2>
         <input className="input-field" placeholder="Contact person" value={contactName} onChange={(e) => setContactName(e.target.value)} />
         <input className="input-field" placeholder="Telepon CP" value={contactPhone} onChange={(e) => setContactPhone(e.target.value)} />
         <label className="text-xs text-gray-500">Mulai<input type="date" className="input-field" value={mouStart} onChange={(e) => setMouStart(e.target.value)} /></label>

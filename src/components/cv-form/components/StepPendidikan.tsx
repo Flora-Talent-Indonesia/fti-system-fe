@@ -38,11 +38,15 @@ export default function StepPendidikan({ items, onChange, errors = {} }: Props) 
   const [opened, setOpened] = useState<PendidikanSlotKey[]>([]);
 
   useEffect(() => {
+    const timer = window.setTimeout(() => {
     const { slots: next } = arrangePendidikan(items);
     setOpened((prev) => prev.filter((key) => {
       const index = PENDIDIKAN_SLOTS.findIndex((slot) => slot.key === key);
       return index >= 0 && !isPendidikanFilled(next[index]);
     }));
+  
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [items]);
 
   const commit = (nextSlots: RiwayatPendidikan[], nextOverflow: RiwayatPendidikan[]) => {

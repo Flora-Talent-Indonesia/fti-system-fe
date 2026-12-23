@@ -1,11 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AccessShell } from "@/components/AccessShell";
+import { LogOut } from "lucide-react";
+import { LoginForm } from "@/components/LoginForm";
+import { LogoutLink } from "@/components/LogoutLink";
 import { PageLoading } from "@/components/PageLoading";
+import { PortalPageBackground } from "@/components/PortalPageBackground";
 import { isApiMode } from "@/lib/api/config";
 import { getAuthUser, portalLinksFor, type AuthUser } from "@/lib/api/auth-session";
 
@@ -20,7 +23,7 @@ const PORTAL_ITEMS = [
   { label: "Account Management", href: "/account-management" },
 ] as const;
 
-type HomeView = "public" | "loading" | "mine" | "empty";
+type HomeView = "public" | "loading" | "login" | "mine" | "empty";
 
 export default function HomePage() {
   const router = useRouter();
@@ -34,7 +37,7 @@ export default function HomePage() {
     queueMicrotask(() => {
       if (cancelled) return;
       if (!current) {
-        router.replace("/login");
+        setView("login");
         return;
       }
       const links = portalLinksFor(current);
@@ -52,54 +55,71 @@ export default function HomePage() {
 
   if (view === "loading") return <PageLoading />;
 
+  if (view === "login") {
+    return (
+      <HomeFrame>
+        <div className="relative z-10 flex w-full max-w-md flex-col items-center border border-[#e5e7eb] bg-white p-8 sm:p-10 md:p-12">
+          <Image
+            src="/logo/logo-fti.png"
+            alt="Flora Talent Indonesia"
+            width={224}
+            height={121}
+            priority
+            unoptimized
+            className="mb-8 h-auto w-48 object-contain"
+          />
+          <LoginForm />
+        </div>
+      </HomeFrame>
+    );
+  }
+
   if (view === "empty" && user) {
     return (
-      <AccessShell user={user}>
-        <main className="flex min-h-full items-center justify-center bg-[#fdf8fa] p-6 font-sans text-matte-black">
-          <div className="w-full max-w-md border border-[#e5e7eb] bg-white px-8 py-10 text-center">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-text-gray">Flora Talent Indonesia</p>
-            <h1 className="mt-3 font-serif text-2xl text-gray-900">{user.name}</h1>
-            <p className="mt-4 text-sm leading-relaxed text-gray-600">
-              Akun ini belum punya portal. Minta superadmin mencentang portal di Account Management.
-            </p>
-          </div>
-        </main>
-      </AccessShell>
+      <HomeFrame>
+        <div className="relative z-10 w-full max-w-md border border-[#e5e7eb] bg-white px-8 py-10 text-center">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-text-gray">Flora Talent Indonesia</p>
+          <h1 className="mt-3 font-bold text-2xl text-gray-900">{user.name}</h1>
+          <p className="mt-4 text-sm leading-relaxed text-gray-600">
+            Akun ini belum punya portal. Minta superadmin mencentang portal di Account Management.
+          </p>
+          <LogoutLink
+            href="/"
+            className="mt-6 inline-flex items-center justify-center gap-2 border border-[#e5e7eb] px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-gray-600 hover:border-primary-pink hover:text-primary-pink"
+          >
+            <LogOut size={14} strokeWidth={1.5} />
+            Keluar
+          </LogoutLink>
+        </div>
+      </HomeFrame>
     );
   }
 
   if (view === "mine" && user) {
-    return (
-      <AccessShell user={user}>
-        <PortalMenu items={portalLinksFor(user)} />
-      </AccessShell>
-    );
+    return <PortalMenu items={portalLinksFor(user)} accountName={user.name} />;
   }
 
-  return <PortalMenu items={PORTAL_ITEMS} screen />;
+  return <PortalMenu items={PORTAL_ITEMS} />;
+}
+
+function HomeFrame({ children }: { children: ReactNode }) {
+  return (
+    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#fdf8fa] p-6 font-sans text-matte-black">
+      <PortalPageBackground />
+      {children}
+    </main>
+  );
 }
 
 function PortalMenu({
   items,
-  screen = false,
+  accountName,
 }: {
   items: readonly { label: string; href: string }[];
-  screen?: boolean;
+  accountName?: string;
 }) {
   return (
-    <main
-      className={`relative flex items-center justify-center overflow-hidden bg-[#fdf8fa] p-6 font-sans text-matte-black ${
-        screen ? "min-h-screen" : "min-h-full"
-      }`}
-    >
-      <div
-        className="pointer-events-none fixed inset-0 z-0 opacity-[0.04]"
-        style={{
-          backgroundImage: `url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M20 20c0-11.046 8.954-20 20-20v2c-9.941 0-18 8.059-18 18s8.059 18 18 18v2c-11.046 0-20-8.954-20-20zm-20 0c0-11.046 8.954-20 20-20v2C10.059 2 2 10.059 2 20s8.059 18 18 18v2c-11.046 0-20-8.954-20-20z' fill='%23FC809F' fill-opacity='1' fill-rule='evenodd'/%3E%3C/svg%3E")`,
-          backgroundSize: "40px 40px",
-        }}
-      />
-
+    <HomeFrame>
       <div className="relative z-10 flex w-full max-w-lg flex-col items-center border border-[#e5e7eb] bg-white p-8 sm:p-10 md:p-12 lg:p-16">
         <div className="mb-6 w-56 sm:w-64 md:mb-8 md:w-72">
           <Image
@@ -125,6 +145,11 @@ function PortalMenu({
           <p className="text-center font-[family-name:var(--font-montserrat)] text-base font-bold uppercase tracking-[0.2em] text-matte-black md:text-lg md:tracking-[0.25em]">
             Flora Talent Indonesia
           </p>
+          {accountName ? (
+            <p className="text-center text-sm text-gray-700">
+              Selamat datang, <span className="font-semibold text-[#be185d]">{accountName}</span>
+            </p>
+          ) : null}
         </div>
 
         <div className="w-full space-y-4">
@@ -134,7 +159,17 @@ function PortalMenu({
             </Link>
           ))}
         </div>
+
+        {accountName ? (
+          <LogoutLink
+            href="/"
+            className="mt-8 inline-flex items-center justify-center gap-2 text-xs font-semibold uppercase tracking-wider text-gray-600 hover:text-primary-pink"
+          >
+            <LogOut size={14} strokeWidth={1.5} />
+            Keluar
+          </LogoutLink>
+        ) : null}
       </div>
-    </main>
+    </HomeFrame>
   );
 }

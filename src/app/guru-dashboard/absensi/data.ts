@@ -159,13 +159,17 @@ export function readAttendanceStore(): AttendanceStore {
   if (isApiMode()) {
     const cached = cacheGet<Partial<AttendanceStore>>("absensi");
     if (!cached) return fresh;
-    return sanitizeStore(cached);
+    const { store, changed } = sanitizeStore(cached);
+    if (changed) writeAttendanceStore(store);
+    return store;
   }
   if (typeof window === "undefined") return fresh;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return fresh;
-    return sanitizeStore(JSON.parse(raw) as Partial<AttendanceStore> & { N5?: unknown });
+    const { store, changed } = sanitizeStore(JSON.parse(raw) as Partial<AttendanceStore> & { N5?: unknown });
+    if (changed) writeAttendanceStore(store);
+    return store;
   } catch {
     return fresh;
   }
@@ -179,32 +183,57 @@ export function writeAttendanceStore(store: AttendanceStore) {
   window.localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
 }
 
-function sanitizeStore(parsed: Partial<AttendanceStore> & { N5?: unknown }): AttendanceStore {
+function sanitizeStore(parsed: Partial<AttendanceStore> & { N5?: unknown }): { store: AttendanceStore; changed: boolean } {
   const counts = defaultAttendanceCounts();
   (Object.keys(counts) as AttendanceTrackId[]).forEach((id) => {
     const stored = parsed.counts?.[id];
     counts[id] = clampSessionCount(id, typeof stored === "number" ? stored : counts[id]);
   });
   const legacyMagang = parsed.tracks?.magang ?? parsed.N5;
-  return {
+  const today = todayJakartaISO();
+  const magang = replaceScheduledDates(sanitizeSessions(legacyMagang, counts.magang), today);
+  const ikusei = replaceScheduledDates(sanitizeSessions(parsed.tracks?.ikusei, counts.ikusei), today);
+  const driver = replaceScheduledDates(sanitizeSessions(parsed.tracks?.driver, counts.driver), today);
+  const store = {
     counts,
     tracks: {
-      magang: sanitizeSessions(legacyMagang, counts.magang),
-      ikusei: sanitizeSessions(parsed.tracks?.ikusei, counts.ikusei),
-      driver: sanitizeSessions(parsed.tracks?.driver, counts.driver),
+      magang: magang.sessions,
+      ikusei: ikusei.sessions,
+      driver: driver.sessions,
     },
   };
+  return { store, changed: magang.changed || ikusei.changed || driver.changed };
 }
 
-/** Pertemuan tetap setiap Senin, mulai 2 November 2026. Bukan tanggal yang diketik guru. */
-const SCHEDULE_START_UTC = Date.UTC(2026, 10, 2, 12);
+/** Tanggal lama: pertemuan tiap Senin mulai 2 November 2026. Dipakai hanya untuk mengganti data yang sudah tersimpan. */
+const OLD_SCHEDULE_START_UTC = Date.UTC(2026, 10, 2, 12);
 
-export function sessionDateISO(index: number): string {
-  const date = new Date(SCHEDULE_START_UTC + index * 7 * 24 * 60 * 60 * 1000);
+function oldScheduleDateISO(index: number): string {
+  const date = new Date(OLD_SCHEDULE_START_UTC + index * 7 * 24 * 60 * 60 * 1000);
   const year = date.getUTCFullYear();
   const month = String(date.getUTCMonth() + 1).padStart(2, "0");
   const day = String(date.getUTCDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
+}
+
+/** Tanggal hari ini menurut zona yang sama dengan Servertime, Asia/Jakarta. */
+export function todayJakartaISO(now = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(now);
+}
+
+function replaceScheduledDates(sessions: SessionRecord[], today: string): { sessions: SessionRecord[]; changed: boolean } {
+  let changed = false;
+  const next = sessions.map((session, index) => {
+    if (!session.date || session.date !== oldScheduleDateISO(index)) return session;
+    changed = true;
+    return { ...session, date: today };
+  });
+  return { sessions: next, changed };
 }
 
 export function formatSessionChip(iso: string): string {

@@ -24,7 +24,7 @@ import StepKeluarga from "@/components/cv-form/components/StepKeluarga";
 import StepCatatanCv from "@/components/cv-form/components/StepCatatanCv";
 import { FormSelect } from "@/components/cv-form/components/FormControls";
 import { LPK_PROGRAM_OPTIONS } from "@/lib/placement";
-import CVTemplate from "@/components/cv-form/components/CVTemplate";
+import CvPreviewPanel from "@/components/cv-form/components/CvPreviewPanel";
 import { createDummyCvDraft } from "@/data/dummy-cv-draft";
 import { nextNoPeserta } from "@/lib/lpk-student-storage";
 import {
@@ -33,13 +33,13 @@ import {
   type CvFormErrors,
 } from "@/lib/cv-form-validation";
 import {
+  isDaftarPribadiCvFilled,
   loadDaftarPribadiCv,
   saveDaftarPribadiCv,
 } from "@/lib/daftar-pribadi-storage";
 import { upsertFtiDataSiswaFromCv } from "@/lib/fti-data-siswa-storage";
 import { findMitraIdentityMatch, mitraIdentityWarning } from "@/lib/mitra-identity-match";
-import { exportCVToPDF } from "@/lib/export-cv-pdf";
-import { studentFileName } from "@/lib/student-file-name";
+import { downloadBlob, type CvPdfFile } from "@/lib/export-cv-pdf";
 
 function persistDaftarPribadiCv(data: CVData) {
   saveDaftarPribadiCv(data);
@@ -64,13 +64,14 @@ function nextNoPesertaDraft(): string {
 export default function DaftarPribadiCvFormPage() {
   const [step, setStep] = useState(1);
   const [submitted, setSubmitted] = useState(false);
+  const [locked, setLocked] = useState(false);
   const [data, setData] = useState<CVData>(defaultCVData);
   const [errors, setErrors] = useState<CvFormErrors>({});
   const [ready, setReady] = useState(false);
   const [loading, setLoading] = useState(true);
   const [isDataValid, setIsDataValid] = useState(false);
-  const [viewportWidth, setViewportWidth] = useState(794);
-  const previewContainerRef = useRef<HTMLDivElement>(null);
+  const [downloading, setDownloading] = useState(false);
+  const pdfFileRef = useRef<CvPdfFile | null>(null);
 
   const update = <K extends keyof CVData>(key: K, value: CVData[K]) => {
     setData((d) => ({ ...d, [key]: value }));
@@ -86,37 +87,34 @@ export default function DaftarPribadiCvFormPage() {
   );
 
   useEffect(() => {
-    const saved = loadDaftarPribadiCv();
-    if (saved) {
-      setData(saved);
-    } else {
-      setData((d) => ({
-        ...d,
-        informasi_dasar: {
-          ...d.informasi_dasar,
-          no_peserta: nextNoPesertaDraft(),
-        },
-      }));
-    }
-    setReady(true);
-    setLoading(false);
+    const timer = window.setTimeout(() => {
+      const saved = loadDaftarPribadiCv();
+      if (saved) {
+        setData(saved);
+        if (isDaftarPribadiCvFilled(saved)) {
+          setLocked(true);
+          setSubmitted(true);
+        }
+      } else {
+        setData((d) => ({
+          ...d,
+          informasi_dasar: {
+            ...d.informasi_dasar,
+            no_peserta: nextNoPesertaDraft(),
+          },
+        }));
+      }
+      setReady(true);
+      setLoading(false);
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   useEffect(() => {
-    if (!ready || submitted) return;
+    if (!ready || submitted || locked) return;
     const t = window.setTimeout(() => persistDaftarPribadiCv(data), 900);
     return () => window.clearTimeout(t);
-  }, [data, ready, submitted]);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const update = () => setViewportWidth(window.innerWidth);
-    update();
-    window.addEventListener("resize", update);
-    return () => window.removeEventListener("resize", update);
-  }, []);
-
-  const fitScale = Math.min((viewportWidth - 64) / 794, 1);
+  }, [data, ready, submitted, locked]);
 
   const validateProgramStep = (d: CVData): CvFormErrors =>
     d.program ? {} : { program: "Pilih program: Tokutei Ginou atau Ikusei Shuro." };
@@ -152,21 +150,40 @@ export default function DaftarPribadiCvFormPage() {
       toast.error("Pilih program yang diikuti terlebih dahulu.");
       return;
     }
-    persistDaftarPribadiCv(data);
+    const saved = { ...data, submitted: true };
+    setData(saved);
+    persistDaftarPribadiCv(saved);
     if (mitraMatch) toast(mitraIdentityWarning(mitraMatch), { icon: "⚠️" });
+    setLocked(true);
     setSubmitted(true);
     setIsDataValid(false);
-    toast.success("CV berhasil disimpan. Tinjau preview lalu unduh PDF jika perlu.");
+    toast.success("CV berhasil disimpan.");
   };
 
   const handleSaveFromPreview = () => {
+    if (locked) return;
     if (!isDataValid) {
       toast.error("Centang konfirmasi data sudah benar terlebih dahulu.");
       return;
     }
-    persistDaftarPribadiCv(data);
+    const saved = { ...data, submitted: true };
+    setData(saved);
+    persistDaftarPribadiCv(saved);
+    setLocked(true);
     if (mitraMatch) toast(mitraIdentityWarning(mitraMatch), { icon: "⚠️" });
     toast.success("CV tersimpan.");
+  };
+
+  const downloadCv = () => {
+    const file = pdfFileRef.current;
+    if (!file) {
+      toast.error("Preview PDF belum siap. Tunggu sebentar lalu unduh lagi.");
+      return;
+    }
+    setDownloading(true);
+    downloadBlob(file.blob, file.fileName);
+    toast.success("PDF CV terunduh.");
+    setDownloading(false);
   };
 
   const loadDummyData = () => {
@@ -210,63 +227,69 @@ export default function DaftarPribadiCvFormPage() {
               Preview CV
             </h1>
             <p className="text-xs text-text-gray mt-1">
-              Periksa data sebelum menyimpan atau mengunduh PDF.
+              {locked ? "CV sudah tersimpan. Data ini hanya bisa dilihat dan diunduh." : "Periksa data sebelum menyimpan atau mengunduh PDF."}
             </p>
           </div>
 
-          <label
-            className={`flex items-start gap-3 rounded-xl border px-4 py-3 cursor-pointer ${
-              isDataValid
-                ? "border-emerald-400 bg-emerald-50"
-                : "border-primary-pink/30 bg-primary-pink-light/40"
-            }`}
-          >
-            <input
-              type="checkbox"
-              checked={isDataValid}
-              onChange={(e) => setIsDataValid(e.target.checked)}
-              className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer rounded border-gray-300 text-primary-pink focus:ring-primary-pink"
-            />
-            <div>
-              <span className="block text-sm font-semibold text-matte-black">Data sudah benar</span>
-              <span className="mt-0.5 block text-xs text-text-gray">
-                Centang konfirmasi untuk mengaktifkan simpan & unduh.
-              </span>
-            </div>
-          </label>
-
-          <div className="grid grid-cols-1 gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setSubmitted(false);
-                setIsDataValid(false);
-              }}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[#e5e7eb] bg-white px-4 py-2.5 text-sm font-semibold text-matte-black hover:bg-primary-pink-light/50"
-            >
-              <Pencil size={16} /> Edit Data
-            </button>
-            <button
-              type="button"
-              onClick={handleSaveFromPreview}
-              disabled={!isDataValid}
-              className={`inline-flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold text-white transition-colors ${
-                isDataValid ? "bg-primary-pink hover:bg-[var(--primary-pink-hover)]" : "bg-gray-300 cursor-not-allowed"
+          {locked ? null : (
+            <label
+              className={`flex items-start gap-3 rounded-xl border px-4 py-3 cursor-pointer ${
+                isDataValid
+                  ? "border-emerald-400 bg-emerald-50"
+                  : "border-primary-pink/30 bg-primary-pink-light/40"
               }`}
             >
-              <CheckCircle2 size={16} /> Simpan CV
-            </button>
+              <input
+                type="checkbox"
+                checked={isDataValid}
+                onChange={(e) => setIsDataValid(e.target.checked)}
+                className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer rounded border-gray-300 text-primary-pink focus:ring-primary-pink"
+              />
+              <div>
+                <span className="block text-sm font-semibold text-matte-black">Data sudah benar</span>
+                <span className="mt-0.5 block text-xs text-text-gray">
+                  Centang konfirmasi untuk mengaktifkan simpan & unduh.
+                </span>
+              </div>
+            </label>
+          )}
+
+          <div className="grid grid-cols-1 gap-2">
+            {locked ? null : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSubmitted(false);
+                    setIsDataValid(false);
+                  }}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[#e5e7eb] bg-white px-4 py-2.5 text-sm font-semibold text-matte-black hover:bg-primary-pink-light/50"
+                >
+                  <Pencil size={16} /> Edit Data
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSaveFromPreview}
+                  disabled={!isDataValid}
+                  className={`inline-flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold text-white transition-colors ${
+                    isDataValid ? "bg-primary-pink hover:bg-[var(--primary-pink-hover)]" : "bg-gray-300 cursor-not-allowed"
+                  }`}
+                >
+                  <CheckCircle2 size={16} /> Simpan CV
+                </button>
+              </>
+            )}
             <button
               type="button"
-              onClick={() => void exportCVToPDF("cv-print-area", studentFileName("CV", data.informasi_dasar.nama_lengkap))}
-              disabled={!isDataValid}
+              onClick={downloadCv}
+              disabled={downloading || (!locked && !isDataValid)}
               className={`inline-flex w-full items-center justify-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-semibold transition-colors ${
-                isDataValid
+                locked || isDataValid
                   ? "border-primary-pink text-primary-pink hover:bg-primary-pink hover:text-white"
                   : "border-gray-200 text-gray-400 cursor-not-allowed"
               }`}
             >
-              <FileDown size={16} /> Unduh PDF
+              <FileDown size={16} /> {downloading ? "Menyusun PDF..." : "Unduh PDF"}
             </button>
           </div>
 
@@ -278,23 +301,16 @@ export default function DaftarPribadiCvFormPage() {
           </Link>
         </div>
 
-        <div ref={previewContainerRef} className="flex-1 overflow-auto bg-gray-300 min-h-[50vh] lg:min-h-screen">
-          <div className="p-4 flex justify-center">
-            <div style={{ width: 794 * fitScale, position: "relative" }}>
-              <div
-                id="cv-print-area"
-                style={{
-                  width: 794,
-                  background: "#fff",
-                  boxShadow: "0 8px 40px rgba(0,0,0,0.22)",
-                  transformOrigin: "top left",
-                  transform: `scale(${fitScale})`,
-                }}
-              >
-                <CVTemplate data={data} />
-              </div>
-            </div>
-          </div>
+        <div className="flex-1 overflow-auto bg-gray-300 min-h-[50vh] lg:min-h-screen">
+          <CvPreviewPanel
+            data={data}
+            allowDownload
+            debounceMs={1000}
+            onPdfReady={(file) => {
+              pdfFileRef.current = file;
+            }}
+            className="h-full min-h-[50vh] lg:min-h-screen"
+          />
         </div>
       </div>
     );

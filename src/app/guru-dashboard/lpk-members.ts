@@ -11,10 +11,6 @@ import { GURU_SISWA, type GuruSiswa } from "./siswa";
 
 const PARTNER_NAMES = new Set(LPK_PARTNERS.map((partner) => partner.name));
 
-function titleName(value: string) {
-  return value.toLowerCase().replace(/(^|\s)\S/g, (letter) => letter.toUpperCase());
-}
-
 function activePartnerStudents(): LpkStudentRecord[] {
   if (typeof window === "undefined") return [];
   return seedLpkStudentsIfEmpty().filter((student) => {
@@ -47,14 +43,14 @@ export function assignedLpkGuruSiswa(): GuruSiswa[] {
     rows.push({
       id: student.id,
       noPeserta: student.no_peserta,
-      nama: titleName(student.nama_lengkap),
+      nama: student.nama_lengkap,
       katakana: student.nama_katakana || "",
       angkatan: student.angkatan || "",
       kelas: kelas.nama_kelas,
       pusat: kelas.cabang,
       program: student.program === "tg" ? "tg" : "ikusei",
       job: student.jenis_pekerjaan || "",
-      perusahaan: student.nama_perusahaan || student.asal_lpk,
+      perusahaan: student.nama_perusahaan || "",
     });
   }
 
@@ -87,14 +83,14 @@ export function guruFtiRoster(): GuruSiswa[] {
     rows.push({
       id: entry?.id || key,
       noPeserta: account.user_name,
-      nama: titleName(dasar?.nama_lengkap || account.name),
+      nama: dasar?.nama_lengkap || account.name,
       katakana: dasar?.nama_katakana || "",
       angkatan: entry?.admin?.angkatan || "",
       kelas: kelas.nama_kelas,
       pusat: kelas.cabang,
       program: entry?.admin?.program === "tg" ? "tg" : "ikusei",
       job: entry?.admin?.jenis_pekerjaan || "",
-      perusahaan: entry?.admin?.nama_perusahaan || "Flora Talent Indonesia",
+      perusahaan: entry?.admin?.nama_perusahaan || "",
     });
   }
   return rows.sort((left, right) => left.nama.localeCompare(right.nama, "id"));
