@@ -118,7 +118,7 @@ type Props = {
   emptyMessage?: string;
 };
 
-/** Tabel profil siswa FTI, disalin dari profil siswa jukyu. Header halaman tetap milik FTI. */
+/** Tabel profil siswa FTI, disalin dari profil siswa. Header halaman tetap milik FTI. */
 export default function FtiProfilSiswaTable({
   students,
   onSave,
@@ -148,10 +148,14 @@ export default function FtiProfilSiswaTable({
     setPageSize,
     setIsCustomPageSize,
   } = useTablePagination(rows, STUDENT_TABLE_PAGE);
-  const tableFit = useFitViewportScroll(rows.length > 0);
+  const { scrollerRef, footerRef, maxHeight } = useFitViewportScroll(rows.length > 0);
 
   useEffect(() => {
+    const timer = window.setTimeout(() => {
     setJobs(seedJobsIfEmpty());
+  
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   const history = historyFor
@@ -165,14 +169,14 @@ export default function FtiProfilSiswaTable({
 
   return (
     <>
-      <div className="profil-siswa-jukyu bg-white border border-gray-300 relative z-10 shadow-sm" style={{ zoom: "90%" }}>
+      <div className="profil-siswa-table bg-white border border-gray-300 relative z-10 shadow-sm" style={{ zoom: "90%" }}>
         {rows.length === 0 ? (
           <div className="py-20 text-center">
             <p className="text-gray-500">{emptyMessage}</p>
           </div>
         ) : (
           <>
-        <StickyHorizontalScroll ref={tableFit.scrollerRef} maxHeight={tableFit.maxHeight}>
+        <StickyHorizontalScroll ref={scrollerRef} maxHeight={maxHeight}>
           <table className="admin-data-table w-full text-sm text-left whitespace-nowrap">
             <thead className="text-xs text-gray-700 uppercase bg-gray-100 sticky top-0 z-30">
               <tr>
@@ -284,7 +288,7 @@ export default function FtiProfilSiswaTable({
             </tbody>
           </table>
         </StickyHorizontalScroll>
-        <div ref={tableFit.footerRef}>
+        <div ref={footerRef}>
         <TablePagination
           currentPage={currentPage}
           totalPages={totalPages}
@@ -317,7 +321,7 @@ export default function FtiProfilSiswaTable({
       {historyFor && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/40">
           <div className="bg-white w-full max-w-md p-6">
-            <h3 className="font-serif text-xl">{historyFor.nama_lengkap}</h3>
+            <h3 className="font-bold text-xl">{historyFor.nama_lengkap}</h3>
             <p className="mt-1 text-xs uppercase tracking-widest text-gray-400">Riwayat matching</p>
             <ul className="mt-4 space-y-2 text-sm">
               {history.length === 0 && <li className="text-gray-500">Belum di-assign ke job.</li>}
@@ -353,7 +357,7 @@ export default function FtiProfilSiswaTable({
       ) : mcuStudent ? (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4">
           <div className="w-full max-w-md bg-white p-6">
-            <h3 className="font-serif text-xl">{mcuStudent.nama_lengkap}</h3>
+            <h3 className="font-bold text-xl">{mcuStudent.nama_lengkap}</h3>
             <p className="mt-1 text-xs uppercase tracking-widest text-gray-400">Hasil MCU</p>
             <p className="mt-4 text-sm text-gray-700">{cell(mcuStudent.mcu)}</p>
             <div className="mt-4 flex justify-end">
@@ -369,7 +373,7 @@ export default function FtiProfilSiswaTable({
           <div className="absolute inset-0 cursor-pointer" onClick={() => setPhotoStudent(null)} />
           <div className="relative z-10 max-w-sm w-full bg-white rounded-lg shadow-2xl overflow-hidden flex flex-col">
             <div className="flex items-center justify-between p-4 border-b border-gray-100 bg-gray-50">
-              <h3 className="font-serif text-gray-800 text-lg">Foto Profil</h3>
+              <h3 className="font-bold text-gray-800 text-lg">Foto Profil</h3>
               <button type="button" onClick={() => setPhotoStudent(null)} className="p-1 text-gray-500 hover:text-gray-800 transition-colors rounded">
                 <X size={20} />
               </button>

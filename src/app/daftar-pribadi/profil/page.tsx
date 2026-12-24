@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, Pencil, UserRound } from "lucide-react";
+import { ArrowLeft, FileDown, Pencil, UserRound } from "lucide-react";
 import { PageLoading } from "@/components/PageLoading";
 import { useEffect, useState } from "react";
 import { toast } from "react-hot-toast";
@@ -9,7 +9,8 @@ import type { CVData, DokumenPendukung } from "@/components/cv-form/types";
 import { defaultCVData } from "@/components/cv-form/defaults";
 import ProfileCvEditor from "@/components/daftar-pribadi/ProfileCvEditor";
 import ProfileCvSections from "@/components/daftar-pribadi/ProfileCvSections";
-import { loadDaftarPribadiCv, mergeCvData, saveDaftarPribadiCv } from "@/lib/daftar-pribadi-storage";
+import { isDaftarPribadiCvFilled, loadDaftarPribadiCv, mergeCvData, saveDaftarPribadiCv } from "@/lib/daftar-pribadi-storage";
+import { exportCvPdf } from "@/lib/export-cv-pdf";
 import { upsertFtiDataSiswaFromCv } from "@/lib/fti-data-siswa-storage";
 import { missingDocNames, missingRequiredDocsFromCv } from "@/lib/supporting-docs";
 
@@ -20,14 +21,19 @@ export default function DaftarPribadiProfilPage() {
   const [editing, setEditing] = useState(false);
 
   useEffect(() => {
+    const timer = window.setTimeout(() => {
     setMounted(true);
     const saved = loadDaftarPribadiCv();
     setCv(saved);
     setLoading(false);
+  
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   const data = cv ?? mergeCvData(defaultCVData);
   const cvNotFound = cv === null;
+  const cvLocked = isDaftarPribadiCvFilled(cv);
 
   const handleSaveCv = (nextDraft: CVData) => {
     const next = mergeCvData(nextDraft);
@@ -115,20 +121,32 @@ export default function DaftarPribadiProfilPage() {
               </p>
             </div>
             {!cvNotFound && !editing ? (
-              <button
-                type="button"
-                onClick={() => setEditing(true)}
-                className="inline-flex shrink-0 items-center justify-center gap-2 bg-primary-pink px-4 py-2.5 text-xs font-semibold uppercase tracking-widest text-white hover:bg-[var(--primary-pink-hover)]"
-              >
-                <Pencil size={14} />
-                Edit CV
-              </button>
+              <div className="flex shrink-0 flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => void exportCvPdf(data)}
+                  className="inline-flex items-center justify-center gap-2 border border-primary-pink px-4 py-2.5 text-xs font-semibold uppercase tracking-widest text-primary-pink hover:bg-primary-pink hover:text-white"
+                >
+                  <FileDown size={14} />
+                  Unduh PDF
+                </button>
+                {cvLocked ? null : (
+                  <button
+                    type="button"
+                    onClick={() => setEditing(true)}
+                    className="inline-flex items-center justify-center gap-2 bg-primary-pink px-4 py-2.5 text-xs font-semibold uppercase tracking-widest text-white hover:bg-[var(--primary-pink-hover)]"
+                  >
+                    <Pencil size={14} />
+                    Edit CV
+                  </button>
+                )}
+              </div>
             ) : null}
           </div>
-          {editing ? (
+          {editing && !cvLocked ? (
             <ProfileCvEditor data={data} onCancel={() => setEditing(false)} onSave={handleSaveCv} />
           ) : (
-            <ProfileCvSections data={data} onUploadDoc={cvNotFound ? undefined : handleUploadDoc} />
+            <ProfileCvSections data={data} onUploadDoc={cvNotFound || cvLocked ? undefined : handleUploadDoc} />
           )}
         </div>
       </div>

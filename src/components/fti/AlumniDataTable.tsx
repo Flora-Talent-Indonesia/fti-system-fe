@@ -96,7 +96,7 @@ export default function AlumniDataTable({
     setPageSize,
     setIsCustomPageSize,
   } = useTablePagination(rows, STUDENT_TABLE_PAGE);
-  const tableFit = useFitViewportScroll(rows.length > 0);
+  const { scrollerRef, footerRef, maxHeight } = useFitViewportScroll(rows.length > 0);
 
   const handleSave = (updated: LpkStudentRecord) => {
     onSave?.(updated);
@@ -105,14 +105,14 @@ export default function AlumniDataTable({
 
   return (
     <>
-      <div className="profil-siswa-jukyu relative z-10 border border-gray-300 bg-white shadow-sm" style={{ zoom: "90%" }}>
+      <div className="profil-siswa-table relative z-10 border border-gray-300 bg-white shadow-sm" style={{ zoom: "90%" }}>
         {rows.length === 0 ? (
           <div className="py-20 text-center">
             <p className="text-gray-500">{emptyMessage}</p>
           </div>
         ) : (
           <>
-            <StickyHorizontalScroll ref={tableFit.scrollerRef} maxHeight={tableFit.maxHeight}>
+            <StickyHorizontalScroll ref={scrollerRef} maxHeight={maxHeight}>
               <table className="admin-data-table w-full text-left text-sm whitespace-nowrap">
                 <thead className="sticky top-0 z-30 bg-gray-100 text-xs uppercase text-gray-700">
                   <tr>
@@ -202,7 +202,7 @@ export default function AlumniDataTable({
                 </tbody>
               </table>
             </StickyHorizontalScroll>
-            <div ref={tableFit.footerRef}>
+            <div ref={footerRef}>
             <TablePagination
               currentPage={currentPage}
               totalPages={totalPages}
@@ -234,7 +234,7 @@ export default function AlumniDataTable({
           <div className="absolute inset-0 cursor-pointer" onClick={() => setPhotoStudent(null)} />
           <div className="relative z-10 flex w-full max-w-sm flex-col overflow-hidden rounded-lg bg-white shadow-2xl">
             <div className="flex items-center justify-between border-b border-gray-100 bg-gray-50 p-4">
-              <h3 className="font-serif text-lg text-gray-800">Foto Profil</h3>
+              <h3 className="font-bold text-lg text-gray-800">Foto Profil</h3>
               <button type="button" onClick={() => setPhotoStudent(null)} className="rounded p-1 text-gray-500 hover:text-gray-800">
                 <X size={20} />
               </button>

@@ -11,7 +11,7 @@ import { guruJalurMode, kelasSelectLabel, loadKelasList, studentMatchesOpenKelas
 import type { KelasJalur, KelasRecord } from '@/types/student-account';
 import ProgressEditModal from './components/ProgressEditModal';
 import PrintTableModal from './components/PrintTableModal';
-import { aspectsConfig, AspectKey, ASPECTS_BY_JALUR, examStatus, gradeBand, GuruJalurMode, NilaiSaveScope, numericProgress, ProgressRow, ScoreValue, sikapProgress, SikapPeriod, SIKAP_PERIODS } from './data';
+import { aspectsConfig, AspectKey, ASPECTS_BY_JALUR, averageScore, examStatus, gradeBand, GuruJalurMode, NilaiSaveScope, numericProgress, ProgressRow, ScoreValue, sikapProgress, SikapPeriod, SIKAP_PERIODS } from './data';
 import { api } from '@/lib/api/client';
 import { isApiMode } from '@/lib/api/config';
 import { cacheGet, cacheSave } from '@/lib/api/remote-cache';
@@ -69,27 +69,13 @@ const renderRatingBadge = (rating: ScoreValue) => {
   );
 };
 
-// Helper to calculate average
-const calculateAverage = (scores: Record<string, ScoreValue>) => {
-  let total = 0;
-  let count = 0;
-  Object.values(scores).forEach(score => {
-    if (score !== null && score !== '-') {
-      const num = typeof score === 'string' ? parseInt(score) : score;
-      if (!isNaN(num)) {
-        total += num;
-        count++;
-      }
-    }
-  });
-  return count === 0 ? '-' : Math.round(total / count);
-};
-
 export default function ProgressBelajarPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [progressRows, setProgressRows] = useState<ProgressRow[]>([]);
   const [editingRowId, setEditingRowId] = useState<number | null>(null);
   const [draftRow, setDraftRow] = useState<ProgressRow | null>(null);
+  const [cellEdit, setCellEdit] = useState<{ rowId: number; key: string; value: string } | null>(null);
+  const [pendingCell, setPendingCell] = useState<{ rowId: number; key: string; value: ScoreValue; previous: string } | null>(null);
   const [activeAspect, setActiveAspect] = useState<AspectKey>('praktek');
   const [jalur, setJalur] = useState<GuruJalurMode>('magang');
   const [selectedPusat, setSelectedPusat] = useState('Semua');
@@ -109,6 +95,7 @@ export default function ProgressBelajarPage() {
   }, []);
 
   useEffect(() => {
+    const timer = window.setTimeout(() => {
     if (savedClassApplied.current || kelasList.length === 0) return;
     savedClassApplied.current = true;
     const saved = localStorage.getItem("progressBelajar_selectedClass");
@@ -123,6 +110,9 @@ export default function ProgressBelajarPage() {
     setJalur(mode);
     const allowed = ASPECTS_BY_JALUR[mode];
     setActiveAspect((current) => (allowed.includes(current) ? current : allowed[0]));
+  
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [kelasList]);
 
   // Frontend-only: no API connection yet
@@ -131,6 +121,7 @@ export default function ProgressBelajarPage() {
   };
 
   useEffect(() => {
+    const timer = window.setTimeout(() => {
     const blank = isApiMode();
     const ratings = ['Sangat Baik', 'Baik', 'Cukup', 'Kurang', 'Sangat Kurang'];
     const rnd = (min: number, max: number) => Math.floor(Math.random() * (max - min + 1)) + min;
@@ -226,10 +217,61 @@ export default function ProgressBelajarPage() {
       const saved = cacheGet<ProgressRow[]>("progress");
       if (Array.isArray(saved) && saved.length > 0) {
         const byNumber = new Map(saved.map((row) => [row.no_peserta.trim().toUpperCase(), row]));
-        const merged = rows.map((row) => byNumber.get(row.no_peserta.trim().toUpperCase()) ?? row);
+        const merged = rows.map((row) => {
+          const previous = byNumber.get(row.no_peserta.trim().toUpperCase());
+          if (!previous) return row;
+          const kotoba = previous.kotoba ?? row.kotoba;
+          const bunpou = previous.bunpou ?? row.bunpou;
+          const choukai = previous.choukai ?? row.choukai;
+          const kaiwa = previous.kaiwa ?? row.kaiwa;
+          const kanji = previous.kanji ?? row.kanji;
+          const praktek = previous.praktek ?? row.praktek;
+          const praktekKaigo = previous.praktek_kaigo ?? row.praktek_kaigo;
+          const sikap = previous.sikap ?? row.sikap;
+          return {
+            ...previous,
+            nama_lengkap: row.nama_lengkap,
+            nama_katakana: row.nama_katakana,
+            kelas: row.kelas,
+            pusat: row.pusat,
+            perusahaan: row.perusahaan,
+            program: row.program,
+            job: row.job,
+            kotoba,
+            bunpou,
+            choukai,
+            kaiwa,
+            kanji,
+            praktek,
+            praktek_kaigo: praktekKaigo,
+            sikap,
+            progress_percentages: {
+              kotoba: numericProgress(kotoba, aspectsConfig.kotoba.columns),
+              bunpou: numericProgress(bunpou, aspectsConfig.bunpou.columns),
+              choukai: numericProgress(choukai, aspectsConfig.choukai.columns),
+              kaiwa: numericProgress(kaiwa, aspectsConfig.kaiwa.columns),
+              kanji: numericProgress(kanji, aspectsConfig.kanji.columns),
+              praktek: numericProgress(praktek, aspectsConfig.praktek.columns),
+              praktek_kaigo: numericProgress(praktekKaigo, aspectsConfig.praktek_kaigo.columns),
+              sikap: sikapProgress(sikap.akhir, aspectsConfig.sikap.columns),
+            },
+          };
+        });
         const same =
           merged.length === saved.length &&
-          merged.every((row, index) => row.no_peserta === saved[index]?.no_peserta);
+          merged.every((row) => {
+            const previous = byNumber.get(row.no_peserta.trim().toUpperCase());
+            return (
+              previous != null &&
+              row.nama_lengkap === previous.nama_lengkap &&
+              (row.nama_katakana ?? "") === (previous.nama_katakana ?? "") &&
+              row.kelas === previous.kelas &&
+              row.pusat === previous.pusat &&
+              row.perusahaan === previous.perusahaan &&
+              row.program === previous.program &&
+              row.job === previous.job
+            );
+          });
         if (!same) cacheSave("progress", merged, (value) => api.put("doc/progress", { body: value }));
         rows = merged;
       } else if (rows.length > 0) {
@@ -238,6 +280,9 @@ export default function ProgressBelajarPage() {
     }
     setProgressRows(rows);
     setIsLoading(false);
+  
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   const aspectOptions = ASPECTS_BY_JALUR[jalur];
@@ -328,7 +373,7 @@ export default function ProgressBelajarPage() {
     if (kelas) followKelas(kelas);
   };
 
-  const setDraftField = (field: string, value: any, aspect?: AspectKey) => {
+  const setDraftField = (field: string, value: string | Record<string, string>, aspect?: AspectKey) => {
     setDraftRow((prev) => {
       if (!prev) return prev;
       let newDraft: ProgressRow;
@@ -361,6 +406,70 @@ export default function ProgressBelajarPage() {
   const currentConfig = aspectsConfig[activeAspect];
   const scoreColumns = currentConfig.columns;
 
+  const cellScore = (row: ProgressRow, key: string): ScoreValue => {
+    const scores = activeAspect === "sikap" ? row.sikap[sikapPeriod] || {} : row[activeAspect];
+    return scores[key] ?? "-";
+  };
+
+  const cellHasValue = (value: ScoreValue) => {
+    if (value === null || value === undefined) return false;
+    const text = String(value).trim();
+    return text !== "" && text !== "-";
+  };
+
+  const writeCell = (rowId: number, key: string, value: ScoreValue) => {
+    setProgressRows((prev) => {
+      const next = prev.map((row) => {
+        if (row.id !== rowId) return row;
+        const updated: ProgressRow = { ...row, progress_percentages: { ...row.progress_percentages } };
+        if (activeAspect === "sikap") {
+          updated.sikap = {
+            ...row.sikap,
+            [sikapPeriod]: { ...row.sikap[sikapPeriod], [key]: value },
+          };
+          updated.progress_percentages.sikap = sikapProgress(updated.sikap[sikapPeriod], aspectsConfig.sikap.columns);
+        } else {
+          updated[activeAspect] = { ...row[activeAspect], [key]: value };
+          updated.progress_percentages[activeAspect] = numericProgress(updated[activeAspect], aspectsConfig[activeAspect].columns);
+        }
+        return updated;
+      });
+      if (isApiMode()) cacheSave("progress", next, (body) => api.put("doc/progress", { body }));
+      return next;
+    });
+  };
+
+  const commitCell = (row: ProgressRow, key: string, raw: string) => {
+    const previous = cellScore(row, key);
+    let nextValue: ScoreValue;
+    if (activeAspect === "sikap") {
+      nextValue = raw.trim() === "" ? "-" : raw;
+    } else {
+      const text = raw.trim();
+      if (text === "") nextValue = "-";
+      else {
+        const num = Number(text);
+        if (!Number.isInteger(num) || num < 0 || num > 100) {
+          toast.error("Nilai harus angka 0 sampai 100.");
+          return;
+        }
+        nextValue = num;
+      }
+    }
+    const previousText = cellHasValue(previous) ? String(previous) : "";
+    const nextText = cellHasValue(nextValue) ? String(nextValue) : "";
+    if (previousText === nextText) {
+      setCellEdit(null);
+      return;
+    }
+    if (cellHasValue(previous)) {
+      setPendingCell({ rowId: row.id, key, value: nextValue, previous: previousText });
+      return;
+    }
+    writeCell(row.id, key, nextValue);
+    setCellEdit(null);
+  };
+
   return (
     <PortalPageShell>
     <main className="flex h-dvh min-h-0 flex-col overflow-hidden px-4 py-4 md:px-6">
@@ -374,7 +483,7 @@ export default function ProgressBelajarPage() {
           >
             <ArrowLeft size={20} strokeWidth={1.5} />
           </Link>
-          <h1 className="flex items-center gap-2 font-serif text-3xl tracking-wide text-gray-900">
+          <h1 className="flex items-center gap-2 font-bold text-3xl tracking-wide text-gray-900">
             <BookOpen className="shrink-0 text-primary-pink" size={26} strokeWidth={1.5} />
             <span className="truncate">
               Penilaian <span className="ml-1 font-sans text-lg font-normal tracking-normal text-gray-400">(評価)</span>
@@ -397,6 +506,8 @@ export default function ProgressBelajarPage() {
             value={activeAspect}
             onChange={(event) => {
               setActiveAspect(event.target.value as AspectKey);
+              setCellEdit(null);
+              setPendingCell(null);
             }}
             className={FILTER_SELECT}
           >
@@ -409,7 +520,11 @@ export default function ProgressBelajarPage() {
               id="sikap-period"
               aria-label="Bulan"
               value={sikapPeriod}
-              onChange={(event) => setSikapPeriod(event.target.value as SikapPeriod)}
+              onChange={(event) => {
+                setSikapPeriod(event.target.value as SikapPeriod);
+                setCellEdit(null);
+                setPendingCell(null);
+              }}
               className={FILTER_SELECT}
             >
               {SIKAP_PERIODS.map((period) => (
@@ -427,7 +542,11 @@ export default function ProgressBelajarPage() {
             id="class-select"
             aria-label="Kelas"
             value={kelasOptions.some((kelas) => `id:${kelas.id_kelas}` === selectedClass) ? selectedClass : ""}
-            onChange={(event) => changeKelas(event.target.value)}
+            onChange={(event) => {
+              changeKelas(event.target.value);
+              setCellEdit(null);
+              setPendingCell(null);
+            }}
             className={FILTER_SELECT}
           >
             <option value="">Pilih kelas</option>
@@ -440,7 +559,7 @@ export default function ProgressBelajarPage() {
         </div>
       </header>
 
-      <div className="profil-siswa-jukyu relative z-10 flex min-h-0 w-full max-h-full flex-col border border-gray-300 bg-white shadow-sm">
+      <div className="profil-siswa-table relative z-10 flex min-h-0 w-full max-h-full flex-col border border-gray-300 bg-white shadow-sm">
         {filteredRows.length === 0 ? (
           <div className="flex items-center justify-center py-20">
             <p className="text-gray-500">{selectedClass.startsWith("id:") ? "Tidak ada siswa pada kelas ini." : "Silahkan pilih kelas."}</p>
@@ -529,17 +648,72 @@ export default function ProgressBelajarPage() {
                           <span className="block leading-tight">{student.nama_lengkap}</span>
                         </td>
                         {selectedPusat === "Semua" ? <td className={CELL}>{student.pusat}</td> : null}
-                        <td className={CELL}>{student.perusahaan}</td>
-                        {scoreColumns.map((col) => (
-                          <td key={col.key} className={`${CELL} border-r px-3 text-center`}>
-                            {activeAspect === "sikap" ? renderRatingBadge(scores[col.key]) : <ScoreCell score={scores[col.key]} />}
-                          </td>
-                        ))}
+                        <td className={CELL}>{student.perusahaan || "-"}</td>
+                        {scoreColumns.map((col) => {
+                          const editing = cellEdit?.rowId === student.id && cellEdit.key === col.key;
+                          return (
+                            <td
+                              key={col.key}
+                              className={`${CELL} cursor-pointer border-r px-3 text-center`}
+                              onClick={() => {
+                                if (editing) return;
+                                const current = scores[col.key];
+                                setCellEdit({
+                                  rowId: student.id,
+                                  key: col.key,
+                                  value: cellHasValue(current) ? String(current) : "",
+                                });
+                              }}
+                            >
+                              {editing ? (
+                                activeAspect === "sikap" ? (
+                                  <select
+                                    autoFocus
+                                    value={cellEdit.value || "-"}
+                                    onClick={(event) => event.stopPropagation()}
+                                    onChange={(event) => commitCell(student, col.key, event.target.value)}
+                                    onKeyDown={(event) => {
+                                      if (event.key === "Escape") setCellEdit(null);
+                                    }}
+                                    className="w-full border border-primary-pink bg-white px-1 py-1 text-xs"
+                                  >
+                                    <option value="-">-</option>
+                                    <option value="Sangat Baik">Sangat Baik</option>
+                                    <option value="Baik">Baik</option>
+                                    <option value="Cukup">Cukup</option>
+                                    <option value="Kurang">Kurang</option>
+                                    <option value="Sangat Kurang">Sangat Kurang</option>
+                                  </select>
+                                ) : (
+                                  <input
+                                    autoFocus
+                                    inputMode="numeric"
+                                    value={cellEdit.value}
+                                    onClick={(event) => event.stopPropagation()}
+                                    onChange={(event) => setCellEdit({ rowId: student.id, key: col.key, value: event.target.value })}
+                                    onKeyDown={(event) => {
+                                      if (event.key === "Enter") {
+                                        event.preventDefault();
+                                        commitCell(student, col.key, cellEdit.value);
+                                      }
+                                      if (event.key === "Escape") setCellEdit(null);
+                                    }}
+                                    className="w-16 border border-primary-pink bg-white px-1 py-1 text-center text-sm outline-none"
+                                  />
+                                )
+                              ) : activeAspect === "sikap" ? (
+                                renderRatingBadge(scores[col.key])
+                              ) : (
+                                <ScoreCell score={scores[col.key]} />
+                              )}
+                            </td>
+                          );
+                        })}
                         <td className={`${CELL} text-center`}>{examStatus(student.ujian_n5)}</td>
                         <td className={`${CELL} text-center`}>{examStatus(student.ujian_n4)}</td>
                         <td className={`${CELL} text-center tabular-nums`}>{progressOf(student)}%</td>
                         <td className={`${CELL} text-center font-semibold`}>
-                          <ScoreCell score={calculateAverage(scores)} />
+                          <ScoreCell score={activeAspect === "sikap" ? "-" : (averageScore(scores, aspectsConfig[activeAspect].columns) ?? "-")} />
                         </td>
                         <td className={`${CELL} max-w-[180px] truncate`} title={student.keterangans?.[activeAspect] || "-"}>
                           {student.keterangans?.[activeAspect] || "-"}
@@ -577,6 +751,38 @@ export default function ProgressBelajarPage() {
         )}
       </div>
 
+
+      {pendingCell ? (
+        <div className="fixed inset-0 z-[130] flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-sm border border-gray-200 bg-white p-5 shadow-lg">
+            <p className="text-sm text-gray-800">Yakin ingin mengubah nilai ini?</p>
+            <p className="mt-2 text-xs text-gray-500">Nilai sebelumnya {pendingCell.previous}.</p>
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                className="border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700"
+                onClick={() => {
+                  setPendingCell(null);
+                  setCellEdit(null);
+                }}
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                className="bg-primary-pink px-3 py-1.5 text-xs font-medium text-white"
+                onClick={() => {
+                  writeCell(pendingCell.rowId, pendingCell.key, pendingCell.value);
+                  setPendingCell(null);
+                  setCellEdit(null);
+                }}
+              >
+                Ubah
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       <ProgressEditModal
         draft={draftRow}

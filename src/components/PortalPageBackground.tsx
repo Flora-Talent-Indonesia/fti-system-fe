@@ -39,7 +39,7 @@ export function PortalPageBackground({ sakura = true }: { sakura?: boolean }) {
             </svg>
           </div>
           <div className="fixed top-1/3 left-[4%] z-0 opacity-[0.06] pointer-events-none" aria-hidden>
-            <span className="font-serif text-6xl text-primary-pink/40 select-none">桜</span>
+            <span className="font-bold text-6xl text-primary-pink/40 select-none">桜</span>
           </div>
         </>
       )}

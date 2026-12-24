@@ -3,10 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { LogOut, Settings } from "lucide-react";
+import { ArrowLeft, LogOut, Settings } from "lucide-react";
 import { useInAccessShell } from "@/components/AccessShell";
 import { LogoutLink } from "@/components/LogoutLink";
 import { useLiveClock } from "@/hooks/use-live-clock";
+import { getAuthUser, portalLinksFor } from "@/lib/api/auth-session";
+import { isApiMode } from "@/lib/api/config";
 import { formatJapaneseDateTime } from "@/lib/format-japanese-datetime";
 
 export type PortalSettingsItem = {
@@ -45,6 +47,17 @@ export default function PortalHubHeader({
   const now = useLiveClock();
   const inShell = useInAccessShell();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [canSwitchPortal, setCanSwitchPortal] = useState(false);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+    if (!isApiMode()) return;
+    const user = getAuthUser();
+    setCanSwitchPortal(Boolean(user && portalLinksFor(user).length > 1));
+  
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
   const settingsRef = useRef<HTMLDivElement>(null);
   const hasSettingsMenu = settingsItems.length > 0;
 
@@ -68,6 +81,16 @@ export default function PortalHubHeader({
     <header className="relative z-20 flex shrink-0 items-start justify-between gap-4 border-b border-gray-200/80 pb-3">
       <div className="min-w-0">
         <div className="flex items-center gap-2.5">
+          {canSwitchPortal ? (
+            <Link
+              href="/"
+              className="shrink-0 rounded-md border border-gray-200 bg-white p-1.5 text-gray-700 transition-colors hover:border-primary-pink/40 hover:bg-primary-pink-light"
+              title="Kembali ke daftar portal"
+              aria-label="Kembali ke daftar portal"
+            >
+              <ArrowLeft size={18} strokeWidth={1.5} />
+            </Link>
+          ) : null}
           {inShell ? null : hasSettingsMenu ? (
             <div className="relative" ref={settingsRef}>
               <button
@@ -128,7 +151,7 @@ export default function PortalHubHeader({
           </span>
         </div>
         <div className="mt-2 flex flex-col gap-2.5">
-          <h1 className="font-serif text-xl leading-none tracking-wide text-gray-900 md:text-2xl">
+          <h1 className="font-bold text-xl leading-none tracking-wide text-gray-900 md:text-2xl">
             {title}
           </h1>
           <p className="text-[10px] font-medium uppercase leading-none tracking-[0.22em] text-gray-500">

@@ -9,6 +9,7 @@ import { cvDataToLpkStudent, lpkStudentToCvData } from "@/lib/cv-to-lpk-student"
 import { loadDaftarPribadiCv, mergeCvData } from "@/lib/daftar-pribadi-storage";
 import { emojiAvatarDataUrl } from "@/lib/emoji-avatar";
 import { toKatakana } from "@/lib/katakana-master";
+import { syncStudentAccount, withAssignedClass } from "@/lib/student-placement-sync";
 
 const REGISTRY_KEY = "flora_fti_data_siswa_registry_v1";
 const SEED_FLAG = "flora_fti_data_siswa_seeded_v1";
@@ -206,6 +207,41 @@ export function upsertFtiDataSiswaFromCv(cv: CVData, adminPartial?: Partial<FtiD
 export function upsertFtiDataSiswaFromLpkStudent(student: LpkStudentRecord) {
   const cv = lpkStudentToCvData(student);
   upsertFtiDataSiswaFromCv(cv, lpkStudentToAdmin(student));
+  syncStudentAccount(student);
+}
+
+/** Perbarui siswa FTI berdasarkan id registry, tanpa membuat baris baru dari nomor peserta. */
+export function updateFtiDataSiswaStudent(student: LpkStudentRecord): boolean {
+  const list = loadRegistry();
+  const idx = list.findIndex((entry) => entry.id === student.id);
+  if (idx < 0) return false;
+  list[idx] = {
+    ...list[idx],
+    cv: mergeCvData({
+      ...lpkStudentToCvData(student),
+      submitted: list[idx].cv.submitted === true,
+    }),
+    admin: { ...list[idx].admin, ...lpkStudentToAdmin(student) },
+    updated_at: new Date().toISOString(),
+  };
+  saveRegistry(list);
+  syncStudentAccount(student);
+  return true;
+}
+
+export function setFtiKelasByNumber(updates: Map<string, string>) {
+  if (updates.size === 0) return;
+  const list = loadRegistry();
+  let changed = false;
+  for (const entry of list) {
+    const no = (entry.cv?.informasi_dasar?.no_peserta || entry.id || "").trim().toUpperCase();
+    if (!no || !updates.has(no)) continue;
+    const next = updates.get(no) ?? "";
+    if ((entry.admin.kelas ?? "") === next) continue;
+    entry.admin.kelas = next;
+    changed = true;
+  }
+  if (changed) saveRegistry(list);
 }
 
 function loadPersonalCv(): CVData | null {
@@ -330,5 +366,5 @@ export function loadFtiDataSiswaStudents(): LpkStudentRecord[] {
     const before = loadRegistry().find((entry) => entry.id === no || entry.cv.informasi_dasar.no_peserta === no);
     if (!before) upsertFtiDataSiswaFromCv(personal);
   }
-  return loadRegistry().map(entryToLpkStudent);
+  return withAssignedClass(loadRegistry().map(entryToLpkStudent));
 }

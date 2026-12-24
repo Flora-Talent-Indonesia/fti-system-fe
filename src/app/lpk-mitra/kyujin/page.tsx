@@ -7,14 +7,17 @@ import { ArrowLeft, FileText, X } from "lucide-react";
 import LpkMitraShell from "@/components/lpk/LpkMitraShell";
 import { isApiMode } from "@/lib/api/config";
 import { currentLpkPortal } from "@/lib/lpk-account-storage";
-import { jobVisibleToLpk, seedJobsIfEmpty } from "@/lib/job-storage";
+import { jobDescriptionVisibleToLpk, jobVisibleToLpk, seedJobsIfEmpty } from "@/lib/job-storage";
 import type { Job } from "@/types";
 
 const DEMO_LPK_ID = "lpk-01";
 
 function KyujinPreview({ job, onClose }: { job: Job; onClose: () => void }) {
   const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setMounted(true), 0);
+    return () => window.clearTimeout(timer);
+  }, []);
   if (!mounted) return null;
 
   return createPortal(
@@ -23,7 +26,7 @@ function KyujinPreview({ job, onClose }: { job: Job; onClose: () => void }) {
       <div className="relative z-10 flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden border border-gray-300 bg-gray-100 shadow-2xl">
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-gray-200 bg-white px-5 py-4">
           <div className="min-w-0">
-            <h2 className="truncate font-serif text-lg text-gray-900">Kyujin — {job.title}</h2>
+            <h2 className="truncate font-bold text-lg text-gray-900">Kyujin — {job.title}</h2>
             <p className="mt-0.5 truncate text-xs text-gray-500">
               {job.kyujinPdf || "PDF belum diunggah"}
             </p>
@@ -41,10 +44,12 @@ function KyujinPreview({ job, onClose }: { job: Job; onClose: () => void }) {
           {job.kyujinPdf ? (
             <article className="mx-auto max-w-[640px] bg-white px-8 py-10 text-gray-800 shadow-sm">
               <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-primary-pink">求人票 / Kyujin</p>
-              <h3 className="mt-3 font-serif text-2xl text-gray-900">{job.title}</h3>
+              <h3 className="mt-3 font-bold text-2xl text-gray-900">{job.title}</h3>
               {job.titleJa && <p className="mt-1 text-sm text-gray-500">{job.titleJa}</p>}
               <p className="mt-4 text-sm font-medium">{job.company}</p>
-              <p className="mt-4 text-sm leading-relaxed">{job.description}</p>
+              {jobDescriptionVisibleToLpk(job) ? (
+                <p className="mt-4 text-sm leading-relaxed">{job.description}</p>
+              ) : null}
               <dl className="mt-6 grid grid-cols-2 gap-4 border-t border-gray-200 pt-4 text-sm">
                 <div>
                   <dt className="text-[10px] uppercase tracking-wider text-gray-400">Mensetsu</dt>
@@ -81,8 +86,12 @@ export default function LpkKyujinPage() {
   const [openJob, setOpenJob] = useState<Job | null>(null);
 
   useEffect(() => {
+    const timer = window.setTimeout(() => {
     const portalId = isApiMode() ? currentLpkPortal()?.id || "" : DEMO_LPK_ID;
     setJobs(seedJobsIfEmpty().filter((job) => portalId && jobVisibleToLpk(job, portalId)));
+  
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   return (
@@ -98,7 +107,7 @@ export default function LpkKyujinPage() {
               <ArrowLeft size={20} strokeWidth={1.5} />
             </Link>
             <div className="min-w-0">
-              <h1 className="font-serif text-3xl tracking-wide text-gray-900">Job</h1>
+              <h1 className="font-bold text-3xl tracking-wide text-gray-900">Job</h1>
               <p className="text-xs font-medium uppercase tracking-widest text-gray-500">
                 Lowongan yang dibuka FTI untuk LPK ini
               </p>
@@ -118,7 +127,7 @@ export default function LpkKyujinPage() {
                   key={job.id}
                   className="flex min-w-0 flex-col border border-gray-200 bg-white p-3 shadow-sm"
                 >
-                  <h2 className="font-serif text-base leading-snug text-gray-900">{job.title}</h2>
+                  <h2 className="font-bold text-base leading-snug text-gray-900">{job.title}</h2>
                   {job.titleJa && (
                     <p className="mt-0.5 truncate text-[11px] tracking-wide text-gray-400">{job.titleJa}</p>
                   )}

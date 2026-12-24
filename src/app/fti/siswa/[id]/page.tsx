@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { Download } from "lucide-react";
 import { toast } from "react-hot-toast";
@@ -9,14 +9,11 @@ import DownloadFileButton from "@/components/lpk/DownloadFileButton";
 import { PageLoading } from "@/components/PageLoading";
 import PortalPageShell from "@/components/PortalPageShell";
 import { lpkStudentToCvData } from "@/lib/cv-to-lpk-student";
-import { exportCVToPDF } from "@/lib/export-cv-pdf";
-import { studentFileName } from "@/lib/student-file-name";
-import { upsertFtiDataSiswaFromLpkStudent } from "@/lib/fti-data-siswa-storage";
+import { downloadBlob, type CvPdfFile } from "@/lib/export-cv-pdf";
+import { loadFtiDataSiswaStudents, updateFtiDataSiswaStudent, upsertFtiDataSiswaFromLpkStudent } from "@/lib/fti-data-siswa-storage";
 import { ftiStudentProfileUrl, getLpkStudentById, seedLpkStudentsIfEmpty, upsertLpkStudent } from "@/lib/lpk-student-storage";
 import { missingDocNames, missingRequiredDocs, SUPPORTING_DOCS } from "@/lib/supporting-docs";
 import type { LpkStudentRecord } from "@/types/lpk-student";
-
-const CV_EXPORT_ID = "fti-student-cv-export";
 
 function isRegulerAsal(asal: string | undefined): boolean {
   const value = (asal || "").trim().toLowerCase();
@@ -28,12 +25,18 @@ export default function FtiStudentProfilePage() {
   const params = useParams<{ id: string }>();
   const [student, setStudent] = useState<LpkStudentRecord | null>(null);
   const [ready, setReady] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const pdfFileRef = useRef<CvPdfFile | null>(null);
 
   useEffect(() => {
+    const timer = window.setTimeout(() => {
     seedLpkStudentsIfEmpty();
-    const found = getLpkStudentById(params.id);
+    const found = getLpkStudentById(params.id) ?? loadFtiDataSiswaStudents().find((student) => student.id === params.id);
     setStudent(found ?? null);
     setReady(true);
+  
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [params.id]);
 
   if (!ready) {
@@ -66,14 +69,23 @@ export default function FtiStudentProfilePage() {
   }));
 
   const handleExport = () => {
-    const fileName = studentFileName("CV", student.nama_lengkap);
-    void exportCVToPDF(CV_EXPORT_ID, fileName);
+    const file = pdfFileRef.current;
+    if (!file) {
+      toast.error("Preview PDF belum siap. Tunggu sebentar lalu unduh lagi.");
+      return;
+    }
+    setExporting(true);
+    downloadBlob(file.blob, file.fileName);
+    toast.success("PDF CV terunduh.");
+    setExporting(false);
   };
 
   const saveCvNote = (patch: Pick<LpkStudentRecord, "tujuan_ke_jepang" | "komentar_pewawancara">) => {
     const next = { ...student, ...patch };
-    upsertLpkStudent(next);
-    upsertFtiDataSiswaFromLpkStudent(next);
+    if (!updateFtiDataSiswaStudent(next)) {
+      upsertLpkStudent(next);
+      upsertFtiDataSiswaFromLpkStudent(next);
+    }
     setStudent(next);
     toast.success("CV diperbarui");
   };
@@ -87,7 +99,7 @@ export default function FtiStudentProfilePage() {
           </p>
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mt-1">
             <div>
-              <h1 className="font-serif text-2xl font-semibold text-gray-900">{student.nama_lengkap}</h1>
+              <h1 className="font-bold text-2xl font-semibold text-gray-900">{student.nama_lengkap}</h1>
               <p className="text-sm text-gray-500 mt-0.5">
                 {student.no_peserta} · {student.asal_lpk} · {student.angkatan}
               </p>
@@ -95,10 +107,11 @@ export default function FtiStudentProfilePage() {
             <button
               type="button"
               onClick={handleExport}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold uppercase tracking-wider text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shrink-0"
+              disabled={exporting}
+              className="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold uppercase tracking-wider text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shrink-0 disabled:opacity-60"
             >
               <Download size={14} />
-              Export CV PDF
+              {exporting ? "Menyusun PDF..." : "Export CV PDF"}
             </button>
           </div>
         </header>
@@ -122,8 +135,10 @@ export default function FtiStudentProfilePage() {
             <div className="h-[min(70vh,720px)]">
               <CvPreviewPanel
                 data={cvData}
-                exportElementId={CV_EXPORT_ID}
                 allowDownload
+                onPdfReady={(file) => {
+                  pdfFileRef.current = file;
+                }}
                 className="h-full"
               />
             </div>
@@ -203,8 +218,14 @@ function CvNoteEditor({
 }) {
   const [goal, setGoal] = useState(tujuan);
   const [comment, setComment] = useState(komentar);
-  useEffect(() => setGoal(tujuan), [tujuan]);
-  useEffect(() => setComment(komentar), [komentar]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setGoal(tujuan), 0);
+    return () => window.clearTimeout(timer);
+  }, [tujuan]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setComment(komentar), 0);
+    return () => window.clearTimeout(timer);
+  }, [komentar]);
   const dirty = goal !== tujuan || comment !== komentar;
 
   return (

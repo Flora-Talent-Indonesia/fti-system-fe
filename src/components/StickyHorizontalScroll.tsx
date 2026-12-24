@@ -51,7 +51,7 @@ function syncStickyLeft(scroller: HTMLElement) {
  * Koreksi ini mengukur selisihnya dan menarik sel kembali ke posisi yang benar.
  */
 function pinZoomedSticky(scroller: HTMLElement) {
-  const zoomRoot = scroller.closest('.profil-siswa-jukyu');
+  const zoomRoot = scroller.closest('.profil-siswa-table');
   const zoom = zoomRoot ? Number(getComputedStyle(zoomRoot).zoom) || 1 : 1;
   if (Math.abs(zoom - 1) < 0.01) return;
 

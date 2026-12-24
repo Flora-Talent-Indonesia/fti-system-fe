@@ -38,10 +38,17 @@ export default function AlumniTableEditModal({
   const [showDataDiri, setShowDataDiri] = useState(false);
   const [sekolah, setSekolah] = useState(student.pendidikan?.[0]?.nama_sekolah ?? "");
 
-  useEffect(() => setMounted(true), []);
   useEffect(() => {
+    const timer = window.setTimeout(() => setMounted(true), 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
     setDraft(student);
     setSekolah(student.pendidikan?.[0]?.nama_sekolah ?? "");
+  
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [student]);
 
   const patch = (p: Partial<LpkStudentRecord>) => setDraft((d) => ({ ...d, ...p }));
@@ -90,7 +97,7 @@ export default function AlumniTableEditModal({
       <div className="relative z-10 w-full max-w-3xl max-h-[92vh] bg-white border border-gray-200 shadow-2xl flex flex-col overflow-hidden">
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 bg-gray-50/80 flex-shrink-0">
           <div>
-            <h2 className="text-xl font-serif text-gray-900">Edit Data Alumni</h2>
+            <h2 className="text-xl font-bold text-gray-900">Edit Data Alumni</h2>
             <p className="text-sm text-gray-500 mt-0.5">Kolom yang tampil di tabel tracking</p>
           </div>
           <button type="button" onClick={onClose} className="p-2 text-gray-400 hover:text-gray-700">

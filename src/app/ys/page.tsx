@@ -48,7 +48,7 @@ export default function YsHubPage() {
                       日本のパートナー · Japan Partner
                     </span>
                   </div>
-                  <h1 className="text-2xl md:text-3xl font-serif text-gray-900 tracking-wide">
+                  <h1 className="text-2xl md:text-3xl font-bold text-gray-900 tracking-wide">
                     YSパートナーポータル
                   </h1>
                   <p className="mt-1 text-xs tracking-[0.25em] text-gray-500 uppercase font-medium">

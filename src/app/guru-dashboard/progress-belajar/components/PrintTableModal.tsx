@@ -23,7 +23,7 @@ const SUBJECTS: { key: NumericAspect; ja: string; id: string }[] = [
 const mean = (values: number[]) => values.length === 0 ? null : Math.round(values.reduce((sum, value) => sum + value, 0) / values.length);
 
 const levelAverage = (student: ProgressRow, aspect: NumericAspect, level: 5 | 4) =>
-  averageScore(student[aspect], aspectsConfig[aspect].columns.filter((column) => column.nLevel === level));
+  averageScore(student[aspect] ?? {}, aspectsConfig[aspect].columns.filter((column) => column.nLevel === level));
 
 const showScore = (value: number | null) => (value === null ? '—' : String(value));
 

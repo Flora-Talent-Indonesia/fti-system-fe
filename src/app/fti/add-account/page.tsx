@@ -87,7 +87,11 @@ export default function AddAccountPage() {
   }, []);
 
   useEffect(() => {
+    const timer = window.setTimeout(() => {
     void fetchLatestNoPeserta();
+  
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [fetchLatestNoPeserta]);
 
   const angkatPart = useMemo(() => padAngkatan(angkatan), [angkatan]);
@@ -160,7 +164,7 @@ export default function AddAccountPage() {
         fresh?.status === 200 && Array.isArray(fresh?.data) ? fresh.data : usersSnapshot;
       const ang = padAngkatan(angkatan);
       const start = startUrutForAngkatan(users, ang);
-      const password = `jukyu${ang}`;
+      const password = `FTI${ang}`;
 
       const rows = names.map((name, index) => {
         const urut = start + index;
@@ -218,7 +222,7 @@ export default function AddAccountPage() {
           <div>
             <div className="flex items-center gap-3">
               <UserPlus className="text-primary-pink" size={28} strokeWidth={1.5} />
-              <h1 className="text-3xl font-serif text-gray-900 tracking-wide mb-1">
+              <h1 className="text-3xl font-bold text-gray-900 tracking-wide mb-1">
                 Tambah Akun{' '}
                 <span className="text-lg text-gray-400 font-sans ml-2 tracking-normal font-normal">
                   (アカウント作成)
@@ -235,7 +239,7 @@ export default function AddAccountPage() {
       <div className="grid lg:grid-cols-12 gap-8 relative z-10">
         <div className="lg:col-span-4 flex flex-col gap-6">
           <div className="bg-white p-6 border border-gray-200/60 shadow-sm">
-            <h2 className="text-lg font-serif text-gray-900 mb-6 flex items-center gap-2">
+            <h2 className="text-lg font-bold text-gray-900 mb-6 flex items-center gap-2">
               <span className="w-1.5 h-1.5 bg-primary-pink rounded-full"></span>
               Pengaturan Batch (Massal)
             </h2>
@@ -289,7 +293,7 @@ export default function AddAccountPage() {
                 ></textarea>
                 <p className="text-[10px] text-gray-500 mt-1.5 leading-relaxed">
                   ID Peserta diurutkan otomatis per angkatan mengikuti nomor berikutnya di database (satu baris = satu akun). Lewat 999, nomor terus bertambah: 1000, 1001, dan seterusnya.
-                  Password default semua baris: <span className="font-mono">jukyu{angkatPart}</span>.
+                  Password default semua baris: <span className="font-mono">FTI{angkatPart}</span>.
                 </p>
               </div>
             </div>
@@ -300,7 +304,7 @@ export default function AddAccountPage() {
           <div className="bg-white border border-gray-200/60 shadow-sm h-full flex flex-col min-h-[500px]">
             <div className="p-6 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h2 className="text-lg font-serif text-gray-900 flex items-center gap-2">
+                <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
                   <span className="w-1.5 h-1.5 bg-green-600 rounded-full"></span>
                   Preview Akun ({generatedAccounts.length} Siswa)
                 </h2>

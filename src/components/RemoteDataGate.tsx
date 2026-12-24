@@ -18,7 +18,7 @@ export function RemoteDataGate({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const token = getAuthToken();
-    if (!isApiMode() || !token || pathname.startsWith("/login")) {
+    if (!isApiMode() || !token || pathname === "/" || pathname.startsWith("/login")) {
       readyToken.current = "";
       queueMicrotask(() => setState({ kind: "skip" }));
       return;

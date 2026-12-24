@@ -269,49 +269,62 @@ export function examStatus(value: unknown): (typeof EXAM_STATUSES)[number] {
   return "Belum";
 }
 
-export function mapApiUserToProgressRow(userModel: any, index: number): ProgressRow {
+type ApiBag = Record<string, unknown>;
+
+function asBag(value: unknown): ApiBag {
+  return value && typeof value === "object" ? (value as ApiBag) : {};
+}
+
+function asText(value: unknown, fallback = "-"): string {
+  if (value == null || value === "") return fallback;
+  return String(value);
+}
+
+export function mapApiUserToProgressRow(userModel: ApiBag, index: number): ProgressRow {
   const student: Partial<ProgressRow> = {
     id: index + 1,
-    no_peserta: userModel.user_name || "-",
-    nama_lengkap: userModel.name || "-",
-    kelas: userModel.nama_kelas || "-",
+    no_peserta: asText(userModel.user_name),
+    nama_lengkap: asText(userModel.name),
+    kelas: asText(userModel.nama_kelas),
     pusat: userModel.pusat === "Jakarta" ? "Jakarta" : "Bogor",
-    perusahaan: userModel.perusahaan || "-",
+    perusahaan: asText(userModel.perusahaan),
     program: userModel.program === "tg" ? "tg" : "ikusei",
-    job: userModel.job || "-",
-    nama_katakana: userModel.nama_katakana || "",
-    keterangan: userModel.catatan_sikap_siswa || "-",
-    ujian_n5: examStatus(userModel.ujian_n5),
-    ujian_n4: examStatus(userModel.ujian_n4),
-    ujian_n5_score: userModel.nilai_n5 ?? "-",
-    ujian_n4_score: userModel.nilai_n4 ?? "-",
-    revisions: userModel.revisions ?? emptyNilaiRevisions(),
+    job: asText(userModel.job),
+    nama_katakana: asText(userModel.nama_katakana, ""),
+    keterangan: asText(userModel.catatan_sikap_siswa),
+    ujian_n5: examStatus(asText(userModel.ujian_n5, "")),
+    ujian_n4: examStatus(asText(userModel.ujian_n4, "")),
+    ujian_n5_score: (userModel.nilai_n5 as ScoreValue | undefined) ?? "-",
+    ujian_n4_score: (userModel.nilai_n4 as ScoreValue | undefined) ?? "-",
+    revisions: (userModel.revisions as NilaiRevisions | undefined) ?? emptyNilaiRevisions(),
     keterangans: {},
     progress_percentages: {},
     sikap: emptySikap(),
   };
 
   MATERI_ASPECTS.forEach((aspect) => {
+    const aspectBag = asBag(userModel[aspect]);
     const scores: AspectScores = {};
     aspectsConfig[aspect].columns.forEach((col, idx) => {
-      const fromApi = userModel[aspect]?.[`bab_${idx + 1}`];
-      scores[col.key] = fromApi ?? "-";
+      const fromApi = aspectBag[`bab_${idx + 1}`];
+      scores[col.key] = (fromApi as ScoreValue | undefined) ?? "-";
     });
     student[aspect] = scores;
-    student.keterangans![aspect] = userModel[aspect]?.keterangan || "-";
+    student.keterangans![aspect] = asText(aspectBag.keterangan);
     student.progress_percentages![aspect] = numericProgress(scores, aspectsConfig[aspect].columns);
   });
 
-  const sikapSource = userModel.sikap || userModel.kepribadian || {};
+  const sikapSource = asBag(userModel.sikap || userModel.kepribadian);
   SIKAP_PERIODS.forEach((period) => {
-    const bag = sikapSource[period.id] || (period.id === "akhir" ? sikapSource : {});
+    const periodBag = asBag(sikapSource[period.id]);
+    const bag = Object.keys(periodBag).length > 0 ? periodBag : period.id === "akhir" ? sikapSource : {};
     const scores: AspectScores = {};
     aspectsConfig.sikap.columns.forEach((col) => {
-      scores[col.key] = bag[col.key] ?? "-";
+      scores[col.key] = (bag[col.key] as ScoreValue | undefined) ?? "-";
     });
     student.sikap![period.id] = scores;
   });
-  student.keterangans!.sikap = userModel.catatan_sikap_siswa || "-";
+  student.keterangans!.sikap = asText(userModel.catatan_sikap_siswa);
   student.progress_percentages!.sikap = sikapProgress(student.sikap!.akhir, aspectsConfig.sikap.columns);
 
   return student as ProgressRow;

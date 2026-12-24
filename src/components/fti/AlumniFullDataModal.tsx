@@ -65,7 +65,10 @@ export default function AlumniFullDataModal({
   const [tab, setTab] = useState<TabId>("biodata");
   const [mounted, setMounted] = useState(false);
 
-  useEffect(() => setMounted(true), []);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setMounted(true), 0);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   if (!mounted) return null;
 
@@ -79,7 +82,7 @@ export default function AlumniFullDataModal({
       <div className="relative z-10 w-full max-w-6xl max-h-[92vh] bg-white border border-gray-200 shadow-2xl flex flex-col overflow-hidden">
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 bg-gray-50/80 flex-shrink-0">
           <div className="min-w-0">
-            <h2 className="text-xl font-serif text-gray-900">Data Diri</h2>
+            <h2 className="text-xl font-bold text-gray-900">Data Diri</h2>
             <p className="text-sm text-gray-500 mt-0.5 truncate">
               {student.nama_lengkap} · {student.no_peserta}
             </p>

@@ -18,7 +18,6 @@ import CvPreviewPanel from "@/components/cv-form/components/CvPreviewPanel";
 import LpkProgramFields from "@/components/lpk/LpkProgramFields";
 import { cvDataToLpkStudent } from "@/lib/cv-to-lpk-student";
 import { loadLpkStudents, upsertLpkStudent } from "@/lib/lpk-student-storage";
-import { isApiMode } from "@/lib/api/config";
 import { currentLpkPortal } from "@/lib/lpk-account-storage";
 import { nextMitraStudentId } from "@/lib/participant-id";
 import { validateSertifikatRows } from "@/lib/cv-form-validation";
@@ -118,6 +117,17 @@ export default function TambahSiswaPage() {
     toast.success("Data contoh dimuat — Rina Wulandari");
   };
 
+  const dummyDataButton = (
+    <button
+      type="button"
+      onClick={loadDummyData}
+      className="inline-flex items-center gap-2 shrink-0 px-3 py-2 md:px-4 md:py-2.5 text-[10px] md:text-xs font-bold uppercase tracking-wider text-primary-pink border border-primary-pink/40 rounded-lg bg-primary-pink-light/60 hover:bg-primary-pink hover:text-white hover:border-primary-pink transition-colors shadow-sm"
+    >
+      <Sparkles size={14} />
+      Isi data contoh
+    </button>
+  );
+
   const errorCount = Object.keys(errors).length;
 
   return (
@@ -133,7 +143,7 @@ export default function TambahSiswaPage() {
           >
             <ArrowLeft size={14} /> Kembali ke daftar
           </Link>
-          <h1 className="text-2xl font-serif text-gray-900 tracking-wide">Tambah Siswa</h1>
+          <h1 className="text-2xl font-bold text-gray-900 tracking-wide">Tambah Siswa</h1>
           <p className="text-[10px] font-semibold text-gray-400 tracking-[0.2em] uppercase mt-2">
             Form CV LPK Mitra
           </p>
@@ -161,14 +171,7 @@ export default function TambahSiswaPage() {
             </div>
           </button>
         ))}
-        {!isApiMode() && <button
-          type="button"
-          onClick={loadDummyData}
-          className="mt-auto flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-primary-pink border border-primary-pink/30 rounded-xl hover:bg-primary-pink-light transition"
-        >
-          <Sparkles size={14} />
-          Muat data contoh
-        </button>}
+        <div className="mt-auto">{dummyDataButton}</div>
       </aside>
 
       {/* Main */}
@@ -187,10 +190,13 @@ export default function TambahSiswaPage() {
               Step {step}/{STEPS.length}
             </span>
           </div>
-          <div className="flex items-center gap-2 mb-2">
-            <span className="text-base">{STEPS[step - 1].icon}</span>
-            <span className="text-sm font-semibold text-gray-800">{STEPS[step - 1].label}</span>
-            <span className="text-xs text-gray-400 hidden sm:inline">— {STEPS[step - 1].desc}</span>
+          <div className="flex items-start justify-between gap-3 mb-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-base">{STEPS[step - 1].icon}</span>
+              <span className="text-sm font-semibold text-gray-800">{STEPS[step - 1].label}</span>
+              <span className="text-xs text-gray-400 hidden sm:inline">— {STEPS[step - 1].desc}</span>
+            </div>
+            {dummyDataButton}
           </div>
           <div className="h-1 bg-gray-200 w-full rounded-full">
             <div
@@ -198,26 +204,22 @@ export default function TambahSiswaPage() {
               style={{ width: `${(step / STEPS.length) * 100}%` }}
             />
           </div>
-          {!isApiMode() && (
-            <button
-              type="button"
-              onClick={loadDummyData}
-              className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-primary-pink"
-            >
-              <Sparkles size={13} /> Muat data contoh
-            </button>
-          )}
         </div>
 
         <div className="max-w-6xl mx-auto">
           <div className="bg-white border border-gray-200/60 p-4 md:p-8 lg:p-12 shadow-sm">
             <div className="hidden lg:block mb-10 border-b border-gray-100 pb-6">
-              <h2 className="text-3xl font-serif text-gray-900 mb-2">
-                {STEPS[step - 1].icon} {STEPS[step - 1].label}
-              </h2>
-              <p className="text-xs tracking-widest font-medium uppercase text-gray-400">
-                {STEPS[step - 1].desc}
-              </p>
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <h2 className="text-3xl font-bold text-gray-900 mb-2">
+                    {STEPS[step - 1].icon} {STEPS[step - 1].label}
+                  </h2>
+                  <p className="text-xs tracking-widest font-medium uppercase text-gray-400">
+                    {STEPS[step - 1].desc}
+                  </p>
+                </div>
+                {dummyDataButton}
+              </div>
             </div>
 
             {errorCount > 0 && (
@@ -374,7 +376,7 @@ export default function TambahSiswaPage() {
         </div>
         </div>
 
-        {/* Live CV preview — sama template dengan student-dashboard jukyu */}
+        {/* Live CV preview — sama template dengan student-dashboard */}
         <aside className="hidden xl:flex flex-col w-[min(420px,38vw)] shrink-0 border-l border-gray-200/60 bg-white sticky top-0 h-screen">
           <div className="px-4 py-3 border-b border-gray-100 bg-[#FDFBF7]">
             <p className="text-[10px] font-semibold text-gray-400 tracking-[0.2em] uppercase">
@@ -384,7 +386,7 @@ export default function TambahSiswaPage() {
               Hanya tampilan — tidak dapat diunduh
             </p>
           </div>
-          <CvPreviewPanel data={data} fixedScale={0.38} className="flex-1 min-h-0" />
+          <CvPreviewPanel data={data} fixedScale={0.38} debounceMs={1000} className="flex-1 min-h-0" />
         </aside>
       </main>
     </div>

@@ -60,7 +60,7 @@ export default function StepCatatanCv({ data, onChange }: Props) {
         <h3 className="text-base font-semibold text-slate-800 pb-2 border-b border-slate-100">
           日本での目標 / Tujuan ke Jepang
         </h3>
-        <p className="text-sm text-slate-500">Bisa diubah lagi nanti dari halaman profil siswa.</p>
+        <p className="text-sm text-slate-500">Bisa diubah lagi nanti dari menu tujuan ke Jepang.</p>
         <FormField
           id="field-tujuan-jepang"
           label="Alasan ingin bekerja di Jepang dan di bidang ini"

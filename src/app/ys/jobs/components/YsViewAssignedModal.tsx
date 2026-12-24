@@ -21,7 +21,7 @@ export default function YsViewAssignedModal({
       <div className="relative z-10 w-full max-w-lg bg-white rounded-xl shadow-xl border border-gray-200 overflow-hidden">
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
           <div>
-            <h2 className="font-serif font-semibold text-gray-900">割り当て学生</h2>
+            <h2 className="font-bold text-gray-900">割り当て学生</h2>
             <p className="text-sm text-gray-500 mt-0.5">Assigned Students</p>
             <p className="text-sm font-medium text-gray-800 mt-1">{jobTitleJa}</p>
             <p className="text-xs text-gray-500">{jobTitleEn}</p>

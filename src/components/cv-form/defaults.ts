@@ -74,6 +74,7 @@ export const defaultCVData: CVData = {
   keluarga: [],
   catatan: emptyCatatan(),
   program: '',
+  submitted: false,
 };
 
 export const BULAN_OPTIONS = [

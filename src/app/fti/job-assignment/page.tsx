@@ -23,7 +23,7 @@ import {
   upsertJob,
 } from "@/lib/job-storage";
 import { applyMensetsuToStudent } from "@/lib/placement";
-import { getLpkStudentById, upsertLpkStudent } from "@/lib/lpk-student-storage";
+import { upsertLpkStudent } from "@/lib/lpk-student-storage";
 import {
   calculateJobStatus,
   formatJobDate,
@@ -34,7 +34,8 @@ import {
   type JobSortField,
 } from "@/lib/job-utils";
 import { omitInactiveAccounts } from "@/lib/fti-student-account-storage";
-import { seedLpkStudentsIfEmpty } from "@/lib/lpk-student-storage";
+import { loadFtiDataSiswaStudents, updateFtiDataSiswaStudent } from "@/lib/fti-data-siswa-storage";
+import { getLpkStudentById, seedLpkStudentsIfEmpty } from "@/lib/lpk-student-storage";
 import type { LpkStudentRecord } from "@/types/lpk-student";
 import JobFormModal, { type JobFormData } from "./components/JobFormModal";
 import DeleteJobModal from "./components/DeleteJobModal";
@@ -81,6 +82,7 @@ function needsMensetsuReview(job: Job): boolean {
 
 export default function FtiJobAssignmentPage() {
   const [jobs, setJobs] = useState<Job[]>([]);
+  const [roster, setRoster] = useState<LpkStudentRecord[]>([]);
   const [candidates, setCandidates] = useState<LpkStudentRecord[]>([]);
   const [visibleStudentIds, setVisibleStudentIds] = useState<Set<string>>(new Set());
   const [activeTab, setActiveTab] = useState<"aktif" | "nonaktif">("aktif");
@@ -97,10 +99,22 @@ export default function FtiJobAssignmentPage() {
   const [reviewJob, setReviewJob] = useState<Job | null>(null);
 
   useEffect(() => {
+    const timer = window.setTimeout(() => {
     setJobs(seedJobsIfEmpty());
-    const visible = omitInactiveAccounts(seedLpkStudentsIfEmpty());
+    const lpkStudents = omitInactiveAccounts(seedLpkStudentsIfEmpty());
+    const ftiStudents = omitInactiveAccounts(loadFtiDataSiswaStudents());
+    const byId = new Map<string, LpkStudentRecord>();
+    for (const student of [...lpkStudents, ...ftiStudents]) {
+      if (!student.nama_lengkap.trim()) continue;
+      byId.set(student.id, student);
+    }
+    const visible = [...byId.values()];
+    setRoster(visible);
     setVisibleStudentIds(new Set(visible.map((student) => student.id)));
     setCandidates(visible.filter((s) => s.status === "rekrut"));
+  
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   const handleSort = (field: JobSortField) => {
@@ -129,7 +143,7 @@ export default function FtiJobAssignmentPage() {
   const deleteJobItem = jobs.find((j) => j.id === deleteId);
 
   const getAssignedStudents = (job: Job) =>
-    candidates.filter((s) => job.assignedStudentIds.includes(s.id));
+    roster.filter((s) => job.assignedStudentIds.includes(s.id));
 
   const handleAdd = (data: JobFormData) => {
     const job: Job = {
@@ -143,6 +157,7 @@ export default function FtiJobAssignmentPage() {
       kuota: data.kuota,
       kyujinPdf: data.kyujinPdf,
       visibleLpkIds: data.visibleLpkIds,
+      descriptionVisibleToLpk: data.descriptionVisibleToLpk,
       mensetsuResults: {},
       createdAt: new Date().toISOString(),
       assignedStudentIds: [],
@@ -204,7 +219,7 @@ export default function FtiJobAssignmentPage() {
               <ArrowLeft size={20} strokeWidth={1.5} />
             </Link>
             <div>
-              <h1 className="text-3xl font-serif text-gray-900 tracking-wide mb-1">Job Management</h1>
+              <h1 className="text-3xl font-bold text-gray-900 tracking-wide mb-1">Job Management</h1>
               <p className="text-xs font-medium text-gray-500 tracking-widest uppercase">
                 Kelola job, sinkronisasi, dan assign job siswa
               </p>
@@ -444,12 +459,12 @@ export default function FtiJobAssignmentPage() {
         {reviewJob && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40">
             <div className="bg-white w-full max-w-lg p-6">
-              <h2 className="font-serif text-xl mb-1">Hasil mensetsu</h2>
+              <h2 className="font-bold text-xl mb-1">Hasil mensetsu</h2>
               <p className="text-sm text-gray-500 mb-4">{reviewJob.title}. Yang lulus masuk antrean dokumen.</p>
               <div className="space-y-2">
                 {reviewJob.assignedStudentIds.filter((id) => visibleStudentIds.has(id)).length === 0 && <p className="text-sm text-gray-500">Belum ada siswa di-assign.</p>}
                 {reviewJob.assignedStudentIds.filter((id) => visibleStudentIds.has(id)).map((id) => {
-                  const student = candidates.find((item) => item.id === id);
+                  const student = roster.find((item) => item.id === id);
                   return (
                     <label key={id} className="flex items-center justify-between gap-3 text-sm">
                       <span>{student?.nama_lengkap || id}</span>
@@ -465,10 +480,11 @@ export default function FtiJobAssignmentPage() {
                           if (!value) delete next.mensetsuResults?.[id];
                           setReviewJob(next);
                           setJobs(upsertJob(next));
-                          const stored = getLpkStudentById(id);
+                          const stored = roster.find((item) => item.id === id) ?? getLpkStudentById(id);
                           if (!stored) return;
                           const updated = applyMensetsuToStudent(stored, next, value);
-                          upsertLpkStudent(updated);
+                          if (!updateFtiDataSiswaStudent(updated)) upsertLpkStudent(updated);
+                          setRoster((list) => list.map((item) => (item.id === id ? updated : item)));
                           setCandidates((list) => list.map((item) => (item.id === id ? updated : item)));
                         }}
                       >
@@ -531,7 +547,7 @@ export default function FtiJobAssignmentPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
           <div className="absolute inset-0" onClick={() => setDescModal(null)} aria-hidden />
           <div className="relative z-10 max-w-lg w-full bg-white rounded-xl p-6 border border-gray-200 shadow-xl">
-            <h3 className="font-serif text-lg text-gray-900 mb-2">{descModal.title}</h3>
+            <h3 className="font-bold text-lg text-gray-900 mb-2">{descModal.title}</h3>
             <p className="text-sm text-gray-600 whitespace-pre-wrap">{descModal.description}</p>
             <button
               type="button"

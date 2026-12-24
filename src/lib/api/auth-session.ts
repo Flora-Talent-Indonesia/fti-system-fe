@@ -99,13 +99,11 @@ export function portalLinksFor(user: AuthUser): PortalLink[] {
   return links;
 }
 
-/** Halaman pertama setelah login, sesuai jenis akun. */
+/** Halaman pertama setelah login. Satu portal langsung dibuka. Lebih dari satu memilih di halaman depan. */
 export function homePathFor(user: AuthUser): string {
-  if (user.role === "lpk") return "/lpk-mitra";
-  if (user.role === "siswa") return "/daftar-pribadi";
-  const first = PORTAL_ACCESS_OPTIONS.find((option) => user.access.includes(option.id));
-  if (first) return first.path;
-  return user.is_superadmin ? "/account-management" : "/";
+  const links = portalLinksFor(user);
+  if (links.length === 1) return links[0].href;
+  return "/";
 }
 
 /** Hanya path internal yang boleh dipakai sebagai tujuan redirect. */

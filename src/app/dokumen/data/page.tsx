@@ -27,8 +27,12 @@ export default function LihatDataDokumenPage() {
   const reload = () => setRows(listCoeBatches());
 
   useEffect(() => {
+    const timer = window.setTimeout(() => {
     reload();
     setReady(true);
+  
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   const filtered = useMemo(() => {
@@ -92,7 +96,7 @@ export default function LihatDataDokumenPage() {
             <span className="inline-flex h-12 w-12 items-center justify-center rounded-full border border-primary-pink/20 bg-primary-pink-light text-primary-pink">
               <Layers size={22} strokeWidth={1.5} />
             </span>
-            <p className="mt-3 font-serif text-base text-gray-900">
+            <p className="mt-3 font-bold text-base text-gray-900">
               {rows.length === 0 ? "Belum ada batch" : "Tidak ada batch yang cocok"}
             </p>
             <p className="mt-1 text-sm text-gray-500">

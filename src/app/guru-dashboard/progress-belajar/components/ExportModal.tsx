@@ -3,7 +3,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { X, FileSpreadsheet, Printer, ArrowLeft, CheckSquare, Square, Info } from 'lucide-react';
-import { ProgressRow, AspectScores, aspectsConfig, AspectKey } from '../data';
+import { ProgressRow, AspectScores, aspectsConfig, AspectKey, averageScore } from '../data';
 
 export default function ExportModal({
   rows,
@@ -25,7 +25,11 @@ export default function ExportModal({
   }, [rows, exportTarget]);
 
   useEffect(() => {
+    const timer = window.setTimeout(() => {
     setSelectedStudentIds(new Set(studentsInTarget.map(s => s.no_peserta)));
+  
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [studentsInTarget]);
 
   const targetRows = useMemo(() => {
@@ -149,21 +153,10 @@ export default function ExportModal({
   };
 
   const getAspectAvgLevel = (aspectKey: AspectKey, student: ProgressRow, level: 5 | 4) => {
-    const cols = aspectsConfig[aspectKey].columns.filter(c => c.nLevel === level).map(c => c.key);
+    if (aspectKey === "sikap") return "-";
+    const cols = aspectsConfig[aspectKey].columns.filter(c => c.nLevel === level);
     const scores = student[aspectKey] as AspectScores;
-    let total = 0;
-    let count = 0;
-    cols.forEach(k => {
-      const score = scores[k];
-      if (score !== null && score !== '-') {
-        const num = typeof score === 'string' ? parseInt(score) : score;
-        if (!isNaN(num)) {
-          total += num;
-          count++;
-        }
-      }
-    });
-    return count === 0 ? '-' : Math.round(total / count);
+    return averageScore(scores ?? {}, cols) ?? "-";
   };
 
   const getOverallAvgLevel = (student: ProgressRow, level: 5 | 4) => {
@@ -172,18 +165,12 @@ export default function ExportModal({
     let count = 0;
 
     aspectKeys.forEach(k => {
-      const cols = aspectsConfig[k].columns.filter(c => c.nLevel === level).map(c => c.key);
-      const scores = student[k] as AspectScores;
-      cols.forEach(colKey => {
-        const score = scores[colKey];
-        if (score !== null && score !== '-') {
-          const num = typeof score === 'string' ? parseInt(score) : score;
-          if (!isNaN(num)) {
-            total += num;
-            count++;
-          }
-        }
-      });
+      if (k === "sikap") return;
+      const cols = aspectsConfig[k].columns.filter(c => c.nLevel === level);
+      const avg = averageScore((student[k] as AspectScores) ?? {}, cols);
+      if (avg === null) return;
+      total += avg;
+      count++;
     });
 
     return count === 0 ? '-' : Math.round(total / count);
@@ -261,7 +248,7 @@ export default function ExportModal({
             >
               <div className="text-center mb-6">
                 <h1 className="text-3xl font-bold tracking-[0.2em] border-b-2 border-black pb-2 inline-block px-10">成績表</h1>
-                <p className="text-xs mt-1 font-serif uppercase tracking-[0.3em]">Progress Report</p>
+                <p className="text-xs mt-1 font-bold uppercase tracking-[0.3em]">Progress Report</p>
               </div>
 
               <div className="flex justify-between items-end border-b-2 border-black pb-2 mb-6">

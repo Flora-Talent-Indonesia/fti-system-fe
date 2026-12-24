@@ -1,149 +1,70 @@
 "use client";
 
-async function embedImagesAsDataUrl(root: HTMLElement) {
-  const images = root.querySelectorAll<HTMLImageElement>("img");
-  await Promise.all(
-    Array.from(images).map(async (img) => {
-      const src = img.src;
-      if (!src || src.startsWith("data:")) return;
-      try {
-        const resp = await fetch(src);
-        const blob = await resp.blob();
-        const dataUrl = await new Promise<string>((resolve) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(reader.result as string);
-          reader.readAsDataURL(blob);
-        });
-        img.src = dataUrl;
-      } catch {
-        /* keep original src */
-      }
-    })
-  );
+import { toast } from "react-hot-toast";
+import type { CVData } from "@/components/cv-form/types";
+import { apiBinary } from "@/lib/api/client";
+import { cvDataToTypstPayload, type TypstCvPayload } from "@/lib/cv-to-typst-payload";
+import { lpkStudentToCvData } from "@/lib/cv-to-lpk-student";
+import type { LpkStudentRecord } from "@/types/lpk-student";
+
+export type CvPdfFile = { blob: Blob; fileName: string };
+
+export function downloadBlob(blob: Blob, fileName: string) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fileName.endsWith(".pdf") || fileName.endsWith(".zip") ? fileName : `${fileName}.pdf`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 
-function buildPrintHtml(bodyContent: string, title: string) {
-  const safeTitle = title.replace(/\.pdf$/i, "");
-  return `<!DOCTYPE html>
-<html lang="ja">
-<head>
-  <meta charset="utf-8">
-  <title>${safeTitle}</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
-  <style>
-    @page { size: A4 portrait; margin: 0; }
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body {
-      width: 210mm; margin: 0; padding: 0; background: #fff;
-      font-family: "Noto Sans JP", "Meiryo", "MS Gothic", sans-serif;
-      -webkit-print-color-adjust: exact !important;
-      print-color-adjust: exact !important;
-    }
-    .cv-print-page {
-      width: 210mm; min-height: 297mm; margin: 0 auto; padding: 28px 24px;
-      page-break-after: always; break-after: page;
-    }
-    .cv-print-page.cv-print-sheet { padding: 0; }
-    .cv-print-page:last-child { page-break-after: auto; break-after: auto; }
-    [data-cv-sheet] {
-      width: 210mm !important;
-      height: 297mm !important;
-      min-height: 297mm !important;
-      max-height: 297mm !important;
-      overflow: hidden !important;
-      break-inside: avoid;
-      page-break-inside: avoid;
-      font-weight: 400;
-      font-synthesis: none;
-      text-rendering: geometricPrecision;
-    }
-    [data-cv-sheet] table {
-      border-collapse: separate !important;
-      border-spacing: 0 !important;
-      width: 100% !important;
-    }
-    [data-cv-sheet] td {
-      font-weight: 400 !important;
-      font-size: 11px !important;
-      line-height: 1.35 !important;
-      background-clip: padding-box;
-    }
-    @media print {
-      html, body { width: 210mm; }
-      .cv-print-page {
-        width: 210mm !important; min-height: 297mm !important;
-        margin: 0 !important; padding: 28px 24px !important;
-      }
-      .cv-print-page.cv-print-sheet { padding: 0 !important; }
-    }
-    @media screen {
-      body { display: flex; flex-direction: column; align-items: center; background: #e5e7eb; padding: 20px 0; }
-      .cv-print-page { background: #fff; box-shadow: 0 4px 24px rgba(0,0,0,0.15); margin-bottom: 20px; }
-    }
-  </style>
-</head>
-<body>${bodyContent}</body>
-</html>`;
+export async function fetchCvPdfBlob(payload: TypstCvPayload, inline = false): Promise<CvPdfFile> {
+  const path = inline ? "doc/cv-pdf?disposition=inline" : "doc/cv-pdf";
+  return apiBinary(path, payload, `${payload.fileName || "CV"}.pdf`);
 }
 
-function openPrintWindow(blobUrl: string) {
-  const printWindow = window.open(blobUrl, "_blank");
-  if (!printWindow) {
-    alert("Popup diblokir browser. Izinkan popup lalu coba lagi.");
-    URL.revokeObjectURL(blobUrl);
-    return;
-  }
-  printWindow.addEventListener("load", () => {
-    const triggerPrint = () => {
-      setTimeout(() => {
-        printWindow.focus();
-        printWindow.print();
-      }, 400);
-    };
-    if (printWindow.document.fonts?.ready) {
-      printWindow.document.fonts.ready.then(triggerPrint);
-    } else {
-      setTimeout(triggerPrint, 1500);
-    }
-  });
-  setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
-}
-
-export async function exportCVToPDF(elementId: string, fileName = "CV") {
-  const el = document.getElementById(elementId);
-  if (!el) {
-    console.error(`Element #${elementId} tidak ditemukan.`);
+export async function exportCvPdf(data: CVData, interviewNumber?: string) {
+  try {
+    const payload = await cvDataToTypstPayload(data, interviewNumber);
+    const file = await fetchCvPdfBlob(payload);
+    downloadBlob(file.blob, file.fileName);
+    toast.success("PDF CV terunduh.");
+    return true;
+  } catch (error) {
+    toast.error(error instanceof Error ? error.message : "PDF CV gagal dibuat.");
     return false;
   }
-  return exportCvPages([el], fileName);
 }
 
-/** Satu atau banyak CV dibuka di jendela cetak. Browser menyimpannya sebagai PDF. */
-function collectSheets(root: HTMLElement): HTMLElement[] {
-  const sheets = Array.from(root.querySelectorAll<HTMLElement>("[data-cv-sheet]"));
-  return sheets.length ? sheets : [root];
+export async function exportStudentCvPdf(student: LpkStudentRecord) {
+  return exportCvPdf(lpkStudentToCvData(student));
 }
 
-export async function exportCvPages(pages: HTMLElement[], fileName = "CV") {
-  if (!pages.length) return false;
-  const chunks: string[] = [];
-  for (const page of pages) {
-    const clone = page.cloneNode(true) as HTMLElement;
-    await embedImagesAsDataUrl(clone);
-    const sheets = collectSheets(clone);
-    const split = sheets.length > 0 && sheets[0] !== clone;
-    for (const sheet of sheets) {
-      const pageClass = split ? "cv-print-page cv-print-sheet" : "cv-print-page";
-      const html = split ? sheet.outerHTML : clone.innerHTML;
-      chunks.push(`<div class="${pageClass}">${html}</div>`);
-      if (!split) break;
+export async function exportCvBatchPdf(
+  students: LpkStudentRecord[],
+  format: "merged" | "zip" = "merged",
+) {
+  if (!students.length) return false;
+  try {
+    const candidates = await Promise.all(students.map((student) => cvDataToTypstPayload(lpkStudentToCvData(student))));
+    const fileName = students.length === 1 ? candidates[0].fileName : `CV - ${students.length} siswa`;
+    if (students.length === 1) {
+      const file = await fetchCvPdfBlob(candidates[0]);
+      downloadBlob(file.blob, file.fileName);
+    } else {
+      const file = await apiBinary(
+        "doc/cv-pdf/batch",
+        { format, fileName: format === "zip" ? "CV-Batch" : fileName, candidates },
+        format === "zip" ? "CV-Batch.zip" : `${fileName}.pdf`,
+      );
+      downloadBlob(file.blob, file.fileName);
     }
+    toast.success(students.length === 1 ? "PDF CV terunduh." : `${students.length} CV terunduh.`);
+    return true;
+  } catch (error) {
+    toast.error(error instanceof Error ? error.message : "Export CV gagal.");
+    return false;
   }
-  const title = fileName.replace(/\.pdf$/i, "");
-  const html = buildPrintHtml(chunks.join(""), title);
-  const blob = new Blob([html], { type: "text/html;charset=utf-8" });
-  openPrintWindow(URL.createObjectURL(blob));
-  return true;
 }

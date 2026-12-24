@@ -176,7 +176,7 @@ export default function LpkSiswaTable({
     setPageSize,
     setIsCustomPageSize,
   } = useTablePagination(rows, STUDENT_TABLE_PAGE);
-  const tableFit = useFitViewportScroll(rows.length > 0);
+  const { scrollerRef, footerRef, maxHeight } = useFitViewportScroll(rows.length > 0);
 
   const handleSave = (updated: LpkStudentRecord) => {
     onSave?.(updated);
@@ -194,8 +194,8 @@ export default function LpkSiswaTable({
 
   return (
     <>
-      <div className="profil-siswa-jukyu relative z-10 border border-gray-300 bg-white shadow-sm" style={{ zoom: "90%" }}>
-        <StickyHorizontalScroll ref={tableFit.scrollerRef} maxHeight={tableFit.maxHeight}>
+      <div className="profil-siswa-table relative z-10 border border-gray-300 bg-white shadow-sm" style={{ zoom: "90%" }}>
+        <StickyHorizontalScroll ref={scrollerRef} maxHeight={maxHeight}>
           <table className="admin-data-table w-full text-left text-sm whitespace-nowrap">
             <thead className="sticky top-0 z-30 bg-gray-100 text-xs uppercase text-gray-700">
               <tr>
@@ -449,7 +449,7 @@ export default function LpkSiswaTable({
             </tbody>
           </table>
         </StickyHorizontalScroll>
-        <div ref={tableFit.footerRef}>
+        <div ref={footerRef}>
         <TablePagination
           currentPage={currentPage}
           totalPages={totalPages}
@@ -510,7 +510,7 @@ export default function LpkSiswaTable({
       {pendingDelete && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
           <div className="w-full max-w-md bg-white border border-gray-200 shadow-2xl p-6">
-            <h2 className="text-lg font-serif text-gray-900 mb-2">Hapus data siswa?</h2>
+            <h2 className="text-lg font-bold text-gray-900 mb-2">Hapus data siswa?</h2>
             <p className="text-sm text-gray-600 mb-6">
               <strong>{pendingDelete.nama_lengkap}</strong> akan dihapus dari data LPK Mitra.
               Tindakan ini hanya tersedia untuk admin FTI.

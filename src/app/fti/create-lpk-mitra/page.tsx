@@ -170,7 +170,7 @@ export default function CreateLpkMitraPage() {
             <div>
               <div className="flex items-center gap-3">
                 <UserPlus className="text-primary-pink" size={28} strokeWidth={1.5} />
-                <h1 className="text-3xl font-serif text-gray-900 tracking-wide">Manajemen Akun LPK Mitra</h1>
+                <h1 className="text-3xl font-bold text-gray-900 tracking-wide">Manajemen Akun LPK Mitra</h1>
               </div>
               <p className="mt-1 text-xs font-medium uppercase tracking-widest text-gray-500">
                 Buat dan kelola akun login portal LPK Mitra
@@ -187,7 +187,7 @@ export default function CreateLpkMitraPage() {
         <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] gap-4 overflow-hidden lg:grid-cols-12 lg:grid-rows-1">
           <div className="min-h-0 lg:col-span-4">
             <div className="flex h-full min-h-0 flex-col overflow-hidden border border-gray-200/60 bg-white p-4 shadow-sm rounded-xl">
-              <h2 className="mb-3 flex shrink-0 items-center gap-2 font-serif text-lg text-gray-900">
+              <h2 className="mb-3 flex shrink-0 items-center gap-2 font-bold text-lg text-gray-900">
                 <span className="w-1.5 h-1.5 bg-primary-pink rounded-full" />
                 Form Buat Akun LPK
               </h2>

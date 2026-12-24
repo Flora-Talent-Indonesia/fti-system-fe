@@ -134,7 +134,7 @@ body {
 }
 
 /* Absensi sensei: jendela tabel tetap. Tinggi baris dikunci seperti 15 baris, selebihnya digulung di dalam. */
-.profil-siswa-jukyu .guru-absensi-scroll {
+.profil-siswa-table .guru-absensi-scroll {
   scrollbar-gutter: stable;
 }
 
@@ -163,7 +163,7 @@ body {
   min-width: 220px;
 }
 
-.profil-siswa-jukyu .guru-nilai-scroll {
+.profil-siswa-table .guru-nilai-scroll {
   scrollbar-gutter: stable;
 }
 
@@ -192,21 +192,21 @@ body {
   min-width: 220px;
 }
 
-/* Scrollbar tabel profil siswa, sama dengan halaman profil siswa jukyu. */
-.profil-siswa-jukyu .custom-scrollbar::-webkit-scrollbar {
+/* Scrollbar tabel profil siswa, sama dengan halaman profil siswa. */
+.profil-siswa-table .custom-scrollbar::-webkit-scrollbar {
   height: 8px;
   width: 8px;
 }
-.profil-siswa-jukyu .custom-scrollbar::-webkit-scrollbar-track {
+.profil-siswa-table .custom-scrollbar::-webkit-scrollbar-track {
   background: #f1f5f9;
   border-radius: 4px;
   margin-left: 0;
 }
-.profil-siswa-jukyu .custom-scrollbar::-webkit-scrollbar-thumb {
+.profil-siswa-table .custom-scrollbar::-webkit-scrollbar-thumb {
   background: #cbd5e1;
   border-radius: 4px;
 }
-.profil-siswa-jukyu .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+.profil-siswa-table .custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
 }
 

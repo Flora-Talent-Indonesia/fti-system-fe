@@ -51,13 +51,21 @@ export function useTablePagination<T>(
   const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
 
   useEffect(() => {
+    const timer = window.setTimeout(() => {
     if (currentPage > totalPages) {
       setCurrentPage(totalPages);
     }
+  
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [currentPage, totalPages]);
 
   useEffect(() => {
+    const timer = window.setTimeout(() => {
     setCurrentPage(1);
+  
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [items]);
 
   const paginatedItems = useMemo(() => {

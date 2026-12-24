@@ -48,7 +48,7 @@ export default function AssignStudentModal({
       <div className="relative z-10 w-full max-w-2xl max-h-[90vh] bg-white border border-gray-200 shadow-xl rounded-xl flex flex-col overflow-hidden">
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
           <div>
-            <h2 className="font-serif font-semibold text-gray-900">Assign Kandidat</h2>
+            <h2 className="text-base font-bold text-gray-900">Assign Kandidat</h2>
             <p className="text-sm text-gray-500 mt-0.5">Job: {jobTitle}</p>
           </div>
           <button type="button" onClick={onClose} className="p-2 text-gray-400 hover:text-gray-600">

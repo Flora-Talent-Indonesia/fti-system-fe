@@ -91,13 +91,18 @@ export function BuatDokumenEditor() {
   const [activeMemberId, setActiveMemberId] = useState<string | null>(null);
 
   useEffect(() => {
+    const timer = window.setTimeout(() => {
     const fti = loadFtiDataSiswaStudents();
     const mitra = seedLpkStudentsIfEmpty();
     const ids = new Set(fti.map((student) => student.id));
     setStudents(omitInactiveAccounts([...fti, ...mitra.filter((student) => !ids.has(student.id))]));
+  
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   useEffect(() => {
+    const timer = window.setTimeout(() => {
     const previous = seenId.current;
     seenId.current = batchId;
     const justCreated = previous === "" && batchId !== "";
@@ -114,6 +119,9 @@ export function BuatDokumenEditor() {
       setActiveMemberId(null);
     }
     setReady(true);
+  
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [batchId]);
 
   const activeMember = batch?.members.find((member) => member.id === activeMemberId) ?? null;
@@ -297,7 +305,7 @@ export function BuatDokumenEditor() {
       <section className="border border-gray-300 bg-white p-6">
         <div className="mb-4 flex items-center gap-2">
           <Building2 size={16} className="text-primary-pink" />
-          <h2 className="font-serif text-xl text-gray-900">Data bersama</h2>
+          <h2 className="font-bold text-xl text-gray-900">Data bersama</h2>
         </div>
         <p className="mb-4 text-sm text-gray-500">
           Dipakai sebagai awal lembar COE saat siswa ditambahkan. Identitas siswa tetap milik masing-masing.
@@ -351,7 +359,7 @@ export function BuatDokumenEditor() {
       <section className="border border-gray-300 bg-white">
         <div className="flex flex-col gap-3 border-b border-gray-100 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="font-serif text-xl text-gray-900">Siswa dalam batch</h2>
+            <h2 className="font-bold text-xl text-gray-900">Siswa dalam batch</h2>
             <p className="mt-1 text-xs text-gray-500">{batch.members.length} orang</p>
           </div>
           <button
@@ -438,7 +446,7 @@ export function BuatDokumenEditor() {
       <section ref={formRef} className="scroll-mt-6 space-y-4">
         <div className="flex items-center gap-2">
           <FileText size={16} className="text-primary-pink" />
-          <h2 className="font-serif text-xl text-gray-900">Lembar COE</h2>
+          <h2 className="font-bold text-xl text-gray-900">Lembar COE</h2>
         </div>
         {!activeMember ? (
           <p className="border border-gray-300 bg-white px-6 py-10 text-center text-sm text-gray-500">
@@ -454,7 +462,7 @@ export function BuatDokumenEditor() {
               <StatusBadge status={activeMember.status} />
             </div>
             <section className="space-y-4 border border-gray-300 bg-white p-6">
-              <h3 className="text-center font-serif text-xl text-gray-900">Jalur</h3>
+              <h3 className="text-center font-bold text-xl text-gray-900">Jalur</h3>
               <Field label="Jalur">
                 <select
                   className="input-field"
@@ -468,7 +476,7 @@ export function BuatDokumenEditor() {
             </section>
             {COE_GROUPS.map((group) => (
               <section key={group.title} className="space-y-4 border border-gray-300 bg-white p-6">
-                <h3 className="text-center font-serif text-xl text-gray-900">{group.title}</h3>
+                <h3 className="text-center font-bold text-xl text-gray-900">{group.title}</h3>
                 {group.fields.map(([key, label]) => (
                   <Field key={key} label={label}>
                     <CoeInput

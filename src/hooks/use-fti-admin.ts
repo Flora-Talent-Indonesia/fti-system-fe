@@ -7,7 +7,11 @@ export function useFtiAdmin() {
   const [ftiAdmin, setFtiAdmin] = useState(false);
 
   useEffect(() => {
+    const timer = window.setTimeout(() => {
     setFtiAdmin(isFtiAdmin());
+  
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   return ftiAdmin;

@@ -22,7 +22,7 @@ export default function YsHubCard({ href, icon: Icon, titleJa, titleEn, ctaJa, c
         <div className="w-14 h-14 border border-primary-pink/25 flex items-center justify-center mb-8 text-primary-pink bg-white group-hover:bg-primary-pink group-hover:text-white transition-colors duration-500 ease-out">
           <Icon size={24} strokeWidth={1.5} />
         </div>
-        <h2 className="text-2xl font-serif text-gray-900 mb-1 tracking-wide group-hover:text-[#be185d] transition-colors duration-500">
+        <h2 className="text-2xl font-bold text-gray-900 mb-1 tracking-wide group-hover:text-[#be185d] transition-colors duration-500">
           {titleJa}
         </h2>
         <p className="text-xs text-gray-500 tracking-widest mb-6 font-medium">{titleEn}</p>

@@ -11,8 +11,6 @@ import { lpkStudentToCvData } from "@/lib/cv-to-lpk-student";
 import { getLpkStudentById, seedLpkStudentsIfEmpty } from "@/lib/lpk-student-storage";
 import type { LpkStudentRecord } from "@/types/lpk-student";
 
-const CV_EXPORT_ID = "ys-student-cv-export";
-
 function getCertificateItems(student: LpkStudentRecord) {
   return student.sertifikat?.length
     ? student.sertifikat
@@ -25,10 +23,14 @@ export default function YsStudentProfilePage() {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
+    const timer = window.setTimeout(() => {
     seedLpkStudentsIfEmpty();
     const found = getLpkStudentById(params.id);
     setStudent(found ?? null);
     setReady(true);
+  
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [params.id]);
 
   useEffect(() => {
@@ -78,7 +80,7 @@ export default function YsStudentProfilePage() {
               <p className="text-[10px] font-bold uppercase tracking-widest text-gray-500">
                 履歴書 · Curriculum Vitae
               </p>
-              <h1 className="font-serif text-2xl font-semibold text-gray-900 mt-1">{student.nama_lengkap}</h1>
+              <h1 className="font-bold text-2xl font-semibold text-gray-900 mt-1">{student.nama_lengkap}</h1>
               <p className="text-sm text-gray-500 mt-0.5">
                 {student.no_peserta} · {student.asal_lpk}
               </p>
@@ -89,13 +91,12 @@ export default function YsStudentProfilePage() {
         <main className="max-w-6xl mx-auto px-4 md:px-8 py-8 space-y-8">
           <section className="bg-white border border-gray-200/80 rounded-xl shadow-sm overflow-hidden">
             <div className="px-6 py-4 border-b border-gray-100 bg-gray-50/60">
-              <h2 className="font-serif text-lg text-gray-900">履歴書</h2>
+              <h2 className="font-bold text-lg text-gray-900">履歴書</h2>
               <p className="text-xs text-gray-500 mt-0.5">CV / Resume — 閲覧のみ · View only</p>
             </div>
             <div className="h-[min(70vh,720px)]">
               <CvPreviewPanel
                 data={cvData}
-                exportElementId={CV_EXPORT_ID}
                 allowDownload={false}
                 className="h-full"
               />
@@ -107,7 +108,7 @@ export default function YsStudentProfilePage() {
             className="bg-white border border-gray-200/80 rounded-xl shadow-sm overflow-hidden scroll-mt-24"
           >
             <div className="px-6 py-4 border-b border-gray-100 bg-gray-50/60">
-              <h2 className="font-serif text-lg text-gray-900">保有証明書</h2>
+              <h2 className="font-bold text-lg text-gray-900">保有証明書</h2>
               <p className="text-xs text-gray-500 mt-0.5">
                 Sertifikat · JLPT N5 / N4 / SSW など
               </p>

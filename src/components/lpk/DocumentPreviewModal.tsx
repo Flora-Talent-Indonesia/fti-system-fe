@@ -20,9 +20,11 @@ export default function DocumentPreviewModal({ label, filename, fileUrl, student
 
   useEffect(() => {
     if (fileUrl) {
-      setUrl(fileUrl);
-      setOwnedUrl(null);
-      return;
+      const timer = window.setTimeout(() => {
+        setUrl(fileUrl);
+        setOwnedUrl(null);
+      }, 0);
+      return () => window.clearTimeout(timer);
     }
     const blob = buildDemoPdf([
       "Flora Talent Indonesia",
@@ -35,9 +37,14 @@ export default function DocumentPreviewModal({ label, filename, fileUrl, student
       "Mode testing. Isi pindaian asli mengikuti unggahan PDF.",
     ].filter((line) => line !== undefined));
     const next = URL.createObjectURL(blob);
-    setUrl(next);
-    setOwnedUrl(next);
-    return () => URL.revokeObjectURL(next);
+    const timer = window.setTimeout(() => {
+      setUrl(next);
+      setOwnedUrl(next);
+    }, 0);
+    return () => {
+      window.clearTimeout(timer);
+      URL.revokeObjectURL(next);
+    };
   }, [fileUrl, filename, label, studentName]);
 
   useEffect(() => {

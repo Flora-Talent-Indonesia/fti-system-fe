@@ -35,7 +35,7 @@ export default function LpkHubCard({ href, icon: Icon, title, titleJa, cta, comp
         </div>
         <h2
           className={cn(
-            "mb-1 font-serif tracking-wide text-gray-900 transition-colors duration-500 group-hover:text-[#be185d]",
+            "mb-1 font-bold tracking-wide text-gray-900 transition-colors duration-500 group-hover:text-[#be185d]",
             compact ? "text-xl" : "text-2xl"
           )}
         >
